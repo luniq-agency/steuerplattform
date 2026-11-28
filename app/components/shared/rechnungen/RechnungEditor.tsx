@@ -31,6 +31,8 @@ import { ContextButton } from "../../buttons/Buttons";
 import { Dialog } from "primereact/dialog";
 import { invoiceDelete } from "@/app/actions/invoice";
 import { invoice_status } from "@/app/constants/Constants";
+import { Checkbox } from "primereact/checkbox";
+import CheckBox from "../../inputs/checkbox/CheckBox";
 
 const rechnungTypes = [
     {
@@ -47,10 +49,11 @@ interface Props {
     admin?: boolean;
     header?: string;
     mandant?: User;
+    neu?: boolean;
     rechnung?: Rechnung;
 }
 
-export default function RechnungEditor({ admin = false, header = 'Neue Rechnung erstellen', rechnung, mandant }: Props) {
+export default function RechnungEditor({ admin = false, header = 'Neue Rechnung erstellen', rechnung, mandant, neu = false }: Props) {
     const { team, user, userProfile } = useAuth();
     const router = useRouter();
 
@@ -61,7 +64,8 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
     const adminMode = admin || userProfile?.rolle === 'admin';
 
     // IMPORTS
-    const op = useRef<OverlayPanel | null>(null)
+    const actions = useRef<OverlayPanel | null>(null);
+    const op = useRef<OverlayPanel | null>(null);
     const toast = useRef<Toast | null>(null);
 
     // DATA
@@ -82,6 +86,7 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
     const [plz, setPlz] = useState('');
     const [rechnungsdatum, setRechnungsdatum] = useState<Date | null>(null);
     const [rechnungsnummer, setRechnungsnummer] = useState('');
+    const [send, setSend] = useState(false);
     const [status, setStatus] = useState('draft');
     const [steuersatz, setSteuersatz] = useState(0.19);
     const [strasse, setStrasse] = useState('');
@@ -197,7 +202,6 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
     const adminCreateInvoiceHandler = async () => {
         if (userProfile?.rolle !== 'admin' || !selectedUser) return;
         setSaving(true);
-
         const result = await adminCreateInvoice({
             mandantId: Number(selectedUser),
             positionen: positions,
@@ -206,7 +210,7 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
             bezahlziel: toDateString(bezahlziehl),
             adresse: { strasse, hausnummer, plz, ort, email },
             idempotencyKey: idempotencyKey.current,
-        });
+        }, send);
         setSaving(false);
 
         if (result.error) {
@@ -217,8 +221,10 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
         idempotencyKey.current = crypto.randomUUID();
         toast.current?.show({
             severity: 'success',
-            summary: `Rechnung ${result.rechnungsnummer} versendet`,
-            detail: `Die Rechnung wurde per E-Mail an ${email} geschickt.`,
+            summary: send ? `Rechnung ${result.rechnungsnummer} versendet` : `Rechnung ${result.rechnungsnummer} erstellt`,
+            detail: send
+                ? `Die Rechnung wurde per E-Mail an ${email} geschickt.`
+                : 'Die Rechnung wurde erstellt, aber nicht per E-Mail versendet.',
         });
         router.push(`/admin/rechnungen/${result.rechnungId}`);
     };
@@ -349,16 +355,22 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
             <OverlayPanel ref={op}>
                 <ContextButton icon={Trash} label="Rechnung löschen" onClick={() => { op.current?.hide(); setVisible(true) }} />
             </OverlayPanel>
+            <OverlayPanel ref={actions}>
+                <Column gap={8} padding={8}>
+                    <CheckBox checked={send} label="Per E-Mail versenden" onCheck={setSend} />
+                    <Button label="Erstellen" onClick={adminMode ? adminCreateInvoiceHandler : createInvoice} mode="primary" size="small" width="100%" />
+                </Column>
+            </OverlayPanel>
             <Toast ref={toast} />
             <Row justifyContent="space-between">
                 <h1>{header}</h1>
                 <Row gap={8} width="fit-content">
-                    <Button label="Aktionen" mode="tertiary" onClick={(e) => op.current?.toggle(e)} size="small" />
+                    {!neu && <Button label="Aktionen" mode="tertiary" onClick={(e) => op.current?.toggle(e)} size="small" />}
                     <Button
-                        disabled={saving || (adminMode && (!selectedUser || positions.length === 0))}
-                        label={adminMode ? (saving ? 'Wird erstellt …' : 'Erstellen & versenden') : 'Speichern'}
+                        /*disabled={saving || (adminMode && (!selectedUser || positions.length === 0))}*/
+                        label={adminMode ? (saving ? 'Wird erstellt …' : 'Erstellen') : 'Speichern'}
                         mode="secondary"
-                        onClick={adminMode ? adminCreateInvoiceHandler : createInvoice}
+                        onClick={(e) => actions.current?.toggle(e)}
                         size="small"
                     />
                 </Row>

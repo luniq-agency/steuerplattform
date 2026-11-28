@@ -9,8 +9,9 @@ import {
   uploadCodeBestaetigen,
   uploadVorbereiten,
 } from '@/app/actions/uploadLink';
+import Column from '@/app/components/layout/Column';
 
-const BUCKET = 'dokumente'; // ← muss zum Bucket in app/actions/uploadLink.ts passen
+const BUCKET = 'uploads'; // ← muss zum Bucket in app/actions/uploadLink.ts passen
 const MAX_MB = 20;
 
 type Status = 'bereit' | 'laeuft' | 'fertig' | 'fehler';
@@ -261,17 +262,16 @@ export default function UploadClient({ token, vorname, emailHinweis, nachricht, 
       )}
 
       {schritt === 'fertig' && (
-        <div style={{ textAlign: 'center' }}>
+        <Column alignItems='center'>
           <CheckCircle2 color="#00c875" size={40} />
           <h2>Vielen Dank!</h2>
-          <p>
-            {anzahlFertig} {anzahlFertig === 1 ? 'Dokument wurde' : 'Dokumente wurden'} sicher übermittelt. Deine Kanzlei
-            wurde benachrichtigt.
+          <p style={{ textAlign: "center" }}>
+            {anzahlFertig} {anzahlFertig === 1 ? 'Dokument wurde' : 'Dokumente wurden'} sicher übermittelt. Dein Bearbeiter wurde benachrichtigt.
           </p>
           <button onClick={() => setSchritt('upload')} style={{ ...knopf, background: '#f4f4f2', color: '#1f1f1f' }} type="button">
             Weitere Dokumente hochladen
           </button>
-        </div>
+        </Column>
       )}
 
       {fehler && <p style={{ color: '#b42318', margin: 0 }}>{fehler}</p>}

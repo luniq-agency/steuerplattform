@@ -3,16 +3,24 @@
 import Stripe from 'stripe';
 import { createClient } from '@/app/utils/supabase/server';
 import { saveInvoice } from '@/app/actions/rechnung';
-import { adminPruefen, cents, euro, steuersatzId, stripe, stripeKundeSicherstellen, type Adresse } from '@/app/utils/stripe/helpers';
+import {
+  adminPruefen,
+  cents,
+  euro,
+  steuersatzId,
+  stripe,
+  stripeKundeSicherstellen,
+  type Adresse,
+} from '@/app/utils/stripe/helpers';
 import type { TempPosten } from '../types/rechnung/Rechnungen';
 
 export type AdminRechnungInput = {
   mandantId: number;
   positionen: TempPosten[];
-  steuersatz: number;        // 0.19
+  steuersatz: number; // 0.19
   bezahlziel: string | null; // 'YYYY-MM-DD'
   adresse: Adresse;
-  idempotencyKey: string;    // pro Rechnung im Browser erzeugt, verhindert Doppelversand
+  idempotencyKey: string; // pro Rechnung im Browser erzeugt, verhindert Doppelversand
   preiseInklusive: boolean;
 };
 
@@ -30,21 +38,31 @@ const tageBis = (datum: string | null) => {
   return Math.max(1, Math.round((ziel.getTime() - heute.getTime()) / 86_400_000));
 };
 
-export async function adminCreateInvoice(input: AdminRechnungInput): Promise<AdminRechnungErgebnis> {
+export async function adminCreateInvoice(
+  input: AdminRechnungInput,
+  send: boolean
+): Promise<AdminRechnungErgebnis> {
   const supabase = await createClient();
 
   const adminId = await adminPruefen(supabase);
   if (!adminId) return { error: 'Keine Berechtigung.' };
 
   const positionen = input.positionen.filter((p) => p.beschreibung.trim() && p.gesamtpreis > 0);
-  if (!positionen.length) return { error: 'Die Rechnung braucht mindestens einen Posten mit Betrag.' };
+  if (!positionen.length)
+    return { error: 'Die Rechnung braucht mindestens einen Posten mit Betrag.' };
 
-  const { data: mandant } = await supabase.from('user').select('*').eq('id', input.mandantId).single();
+  const { data: mandant } = await supabase
+    .from('user')
+    .select('*')
+    .eq('id', input.mandantId)
+    .single();
   if (!mandant) return { error: 'Mandant nicht gefunden.' };
-  if (!input.adresse.email && !mandant.email) return { error: 'Für den Mandanten ist keine E-Mail-Adresse hinterlegt.' };
+  if (!input.adresse.email && !mandant.email)
+    return { error: 'Für den Mandanten ist keine E-Mail-Adresse hinterlegt.' };
 
   let stripeInvoiceId: string | null = null;
 
+  console.log('Senden?', send);
   try {
     // 1. Stripe-Kunde
     const customerId = await stripeKundeSicherstellen(supabase, mandant, input.adresse);
@@ -94,7 +112,9 @@ export async function adminCreateInvoice(input: AdminRechnungInput): Promise<Adm
         betrag_netto: euro(final.subtotal),
         betrag_steuern: euro(final.total - final.subtotal),
         betrag_gesamt: euro(final.total),
-        bezahlziel: final.due_date ? new Date(final.due_date * 1000).toISOString().slice(0, 10) : input.bezahlziel,
+        bezahlziel: final.due_date
+          ? new Date(final.due_date * 1000).toISOString().slice(0, 10)
+          : input.bezahlziel,
         created_by: adminId,
         empfaenger: `${mandant.vorname ?? ''} ${mandant.nachname ?? ''}`.trim(),
         strasse: input.adresse.strasse,
@@ -124,7 +144,7 @@ export async function adminCreateInvoice(input: AdminRechnungInput): Promise<Adm
     }
 
     // 5. Über Stripe versenden
-    await stripe().invoices.sendInvoice(stripeInvoiceId);
+    if (send) await stripe().invoices.sendInvoice(stripeInvoiceId);
 
     return {
       rechnungId: lokal.id,
@@ -132,11 +152,24 @@ export async function adminCreateInvoice(input: AdminRechnungInput): Promise<Adm
       stripeUrl: final.hosted_invoice_url ?? undefined,
     };
   } catch (err) {
-    console.error('Stripe-Rechnung fehlgeschlagen:', err instanceof Stripe.errors.StripeError ? err.message : err);
+    console.error(
+      'Stripe-Rechnung fehlgeschlagen:',
+      err instanceof Stripe.errors.StripeError ? err.message : err
+    );
     if (stripeInvoiceId) {
-      const inv = await stripe().invoices.retrieve(stripeInvoiceId).catch(() => null);
-      if (inv?.status === 'draft') await stripe().invoices.del(stripeInvoiceId).catch(() => null);
+      const inv = await stripe()
+        .invoices.retrieve(stripeInvoiceId)
+        .catch(() => null);
+      if (inv?.status === 'draft')
+        await stripe()
+          .invoices.del(stripeInvoiceId)
+          .catch(() => null);
     }
-    return { error: err instanceof Stripe.errors.StripeError ? err.message : 'Die Rechnung konnte nicht erstellt werden.' };
+    return {
+      error:
+        err instanceof Stripe.errors.StripeError
+          ? err.message
+          : 'Die Rechnung konnte nicht erstellt werden.',
+    };
   }
 }

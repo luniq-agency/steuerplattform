@@ -23,7 +23,7 @@ export default async function HochladenPage({ params }: { params: Promise<{ toke
         return (
             <main style={{ maxWidth: 480, margin: '0 auto', padding: '64px 16px' }}>
                 <h1>Link nicht gültig</h1>
-                <p>Dieser Upload-Link ist abgelaufen oder wurde zurückgezogen. Bitte wende dich an deine Kanzlei, um einen neuen Link zu erhalten.</p>
+                <p>Dieser Upload-Link ist abgelaufen oder wurde zurückgezogen. Bitte wende dich an deinen Bearbeiter, um einen neuen Link zu erhalten.</p>
             </main>
         );
     }

@@ -21,7 +21,7 @@ import {
   sitzungsCookieName,
 } from '@/app/utils/uploadLink/sicherheit';
 
-const BUCKET = 'dokumente'; // ← Name deines (privaten) Dokumenten-Buckets
+const BUCKET = 'uploads'; // ← Name deines (privaten) Dokumenten-Buckets
 
 type Ergebnis<T = object> = ({ error?: undefined } & T) | ({ error: string } & Partial<T>);
 

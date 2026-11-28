@@ -7,6 +7,6 @@ interface Props {
 
 export default function RechnungNeu({ user }: Props) {
     return (
-        <RechnungEditor admin mandant={user} />
+        <RechnungEditor admin mandant={user} neu />
     )
 }

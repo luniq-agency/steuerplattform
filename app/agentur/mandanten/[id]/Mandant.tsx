@@ -3,6 +3,7 @@
 
 import { documentsLoadUser } from "@/app/actions/documents";
 import { foldersLoadUser } from "@/app/actions/folders";
+import { uploadLinkSenden } from "@/app/actions/uploadLink";
 import { userUpdate } from "@/app/actions/users";
 import { fetchVorgaengeByClient } from "@/app/actions/vorgang/vorgang";
 import Button from "@/app/components/buttons/Button";
@@ -90,6 +91,8 @@ export default function Mandant({ user }: Props) {
   const [telefon, setTelefon] = useState(initial.telefon);
   const [vorname, setVorname] = useState(initial.vorname);
 
+  const [requestMessage, setRequestMessage] = useState('');
+
   // SELECTIONS
   const [selectedDoc, setSelectedDoc] = useState<Dokument | null>(null);
   const [selectedFolder, setSelectedFolder] = useState<DokumentOrdner | null>(null);
@@ -97,7 +100,9 @@ export default function Mandant({ user }: Props) {
   // STATES
   const [deleting, setDeleting] = useState(false);
   const [inspecting, setInspecting] = useState(false);
+  const [requesting, setRequesting] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [sending, setSending] = useState(false);
 
   const current = {
     beruf,
@@ -208,6 +213,24 @@ export default function Mandant({ user }: Props) {
     setTickets(ticketRes);
   }
 
+  const requestDocs = async () => {
+    setSending(true);
+    try {
+      await uploadLinkSenden(user.id, undefined, requestMessage);
+      toast.current?.show({
+        severity: 'success',
+        summary: 'Anfrage gesendet ',
+        detail: 'Die Anfrage wurde gesendet.',
+      });
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSending(false);
+      setRequestMessage('');
+      setRequesting(false);
+    }
+  }
+
   const selectDoc = (d: Dokument) => {
     setSelectedDoc(d);
     setInspecting(true);
@@ -234,6 +257,12 @@ export default function Mandant({ user }: Props) {
       <Toast ref={toast} />
       <Dialog onHide={() => setInspecting(false)} style={{ maxWidth: '90vw', minHeight: '90vh' }} visible={inspecting}>
         {selectedDoc && <DocumentPreviewer doc={selectedDoc} />}
+      </Dialog>
+      <Dialog header="Dokumente anfordern" onHide={() => setRequesting(true)} style={{ maxWidth: 400 }} visible={requesting}>
+        <Column gap={16}>
+          <TextAreaLabel label="Nachricht" onChange={setRequestMessage} value={requestMessage} />
+          <Button disabled={!requestMessage || sending} label="E-Mail senden" onClick={requestDocs} />
+        </Column>
       </Dialog>
       <OverlayPanel ref={op}>
         <ContextButton label="Kunde löschen" onClick={deleteUser} />
@@ -263,7 +292,6 @@ export default function Mandant({ user }: Props) {
         <TabPanel header="Stammdaten">
           <Row justifyContent="space-between">
             <h2>Stammdaten</h2>
-            <DocumentUploader folder={selectedFolder?.id || null} onUpload={refresh} owner={user.id} />
           </Row>
           <DividerBlock height={1} />
           <DashboardContainer>
@@ -309,9 +337,12 @@ export default function Mandant({ user }: Props) {
           </DashboardContainer>
         </TabPanel>
         <TabPanel header="Dokumente">
-          <Row justifyContent="space-between">
+          <Row alignItems="center" justifyContent="space-between">
             <h2>Dokumente</h2>
-            <DocumentUploader folder={selectedFolder?.id || null} onUpload={refresh} owner={user.id} />
+            <Row gap={8} width="fit-content">
+              <Button label="Dokumente anfordern" mode="tertiary" onClick={() => setRequesting(true)} size="small" />
+              <DocumentUploader folder={selectedFolder?.id || null} onUpload={refresh} owner={user.id} />
+            </Row>
           </Row>
           <DividerBlock height={1} />
           <DocumentExplorer documents={docs || []} folders={folders || []} onDelete={refresh} onSelectDoc={(v) => selectDoc(v as Dokument)} onSelectFolder={refresh} owner={user.id} />
