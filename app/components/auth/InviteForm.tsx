@@ -38,7 +38,7 @@ export default function InviteForm({ email }: Props) {
     return (
         <form className={styles.authForm} onSubmit={kontoAnlegen}>
             <Column>
-                <h1 style={{ textAlign: 'center' }}>Willkommen bei ADVACT</h1>
+                <h1 style={{ textAlign: 'center' }}>Willkommen bei ADVACT!</h1>
                 <p style={{ textAlign: 'center' }}>
                     Lege ein Passwort fest, um dein Konto für <strong>{email}</strong> zu aktivieren.
                 </p>

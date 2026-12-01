@@ -4,11 +4,11 @@
 import { PDFViewer } from '@react-pdf/renderer';
 import { InvoiceShowcase } from './InvoiceShowcase';
 import type { Invoice, InvoiceItem, User } from '@/app/types/Database';
-import { Rechnungsposten } from '@/app/types/rechnung/Rechnungen';
+import { Rechnung, Rechnungsposten } from '@/app/types/rechnung/Rechnungen';
 
 interface Props {
   gross: number;
-  invoice: Invoice;
+  invoice: Rechnung;
   items: Rechnungsposten[];
   recipient: User;
   net: number;
@@ -20,7 +20,7 @@ interface Props {
 export default function InvoicePDFPreview(props: Props) {
   return (
     <PDFViewer width="100%" height="600">
-      <InvoiceShowcase {...props} />
+      <InvoiceShowcase mode="kunde" {...props} />
     </PDFViewer>
   );
 }
