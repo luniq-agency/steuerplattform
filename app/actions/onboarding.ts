@@ -88,7 +88,13 @@ export async function onboardingAbschliessen(
   // 3. Profil abschließen und Team aktiv setzen
   const { error } = await supabase
     .from('user')
-    .update({ ...sauber, team_aktiv: teamId, onboarding_completed: true, status: 'in_review' })
+    .update({
+      ...sauber,
+      team_aktiv: teamId,
+      onboarding_completed: true,
+      setup_complete: true,
+      status: 'in_review',
+    })
     .eq('id', profil.id);
 
   if (error) {

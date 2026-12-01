@@ -9,6 +9,6 @@ interface Props {
 
 export default function RechnungPage({ invoice }: Props) {
   return (
-    <RechnungEditor rechnung={invoice} />
+    <RechnungEditor header="Rechnung bearbeiten" rechnung={invoice} />
   );
 }

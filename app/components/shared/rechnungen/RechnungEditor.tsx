@@ -33,6 +33,9 @@ import { invoiceDelete } from "@/app/actions/invoice";
 import { invoice_status } from "@/app/constants/Constants";
 import { Checkbox } from "primereact/checkbox";
 import CheckBox from "../../inputs/checkbox/CheckBox";
+import InvoicePDFPreview from "../../invoices/InvoicePreview";
+import { InvoiceShowcase } from "../../invoices/InvoiceShowcase";
+import { PDFViewer } from "@react-pdf/renderer";
 
 const rechnungTypes = [
     {
@@ -127,11 +130,13 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
     }, [rechnung]);
 
     // SELECTIONS
+    const [kundenProfil, setKundenProfil] = useState<Kunde | null>(null);
     const [selectedKunde, setSelectedKunde] = useState<number | null>(null);
     const [selectedUser, setSelectedUser] = useState<number | null>(mandant?.id ?? null);
 
     // STATES
     const [preiseInklusive, setPreiseInklusive] = useState(rechnung?.preise_inklusive ?? false);
+    const [previewing, setPreviewing] = useState(false);
     const [saving, setSaving] = useState(false);
     const [visible, setVisible] = useState(false);
 
@@ -160,6 +165,7 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
             const res = await fetchKundeById(selectedKunde);
             setEmail(res.email || '');
             setHausnummer(res.hausnummer || '');
+            setKundenProfil(res);
             setLand(res.land || '');
             setName(res.name || '');
             setOrt(res.ort || '');
@@ -343,6 +349,12 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
 
     return (
         <div className="content-wrapper" style={{ height: '100%', padding: 16, paddingBottom: 120 }}>
+            <Toast ref={toast} />
+            <Dialog onHide={() => setPreviewing(false)} style={{ minHeight: "90vh", maxWidth: "90vw" }} visible={previewing}>
+                <PDFViewer height="100%" showToolbar style={{ minHeight: "800px" }} width="100%">
+                    <InvoiceShowcase invoice={rechnung!} kunde={kundenProfil || null} items={positions} mode={admin ? 'user' : 'kunde'} net={netto} tax={steuern} team={team!} total={brutto} />
+                </PDFViewer>
+            </Dialog>
             <Dialog header="Rechnung löschen" onHide={() => setVisible(false)} style={{ maxWidth: 480 }} visible={visible}>
                 <Column gap={16}>
                     <span>Bist du sicher, dass du die Rechnung löschen möchtest? Das kann nicht rückgängig gemacht werden!</span>
@@ -358,14 +370,15 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
             <OverlayPanel ref={actions}>
                 <Column gap={8} padding={8}>
                     <CheckBox checked={send} label="Per E-Mail versenden" onCheck={setSend} />
-                    <Button label="Erstellen" onClick={adminMode ? adminCreateInvoiceHandler : createInvoice} mode="primary" size="small" width="100%" />
+                    <Button disabled={saving} label={rechnung ? 'Speichern' : 'Erstellen'} onClick={adminMode ? adminCreateInvoiceHandler : createInvoice} mode="primary" size="small" width="100%" />
                 </Column>
             </OverlayPanel>
-            <Toast ref={toast} />
+
             <Row justifyContent="space-between">
                 <h1>{header}</h1>
                 <Row gap={8} width="fit-content">
                     {!neu && <Button label="Aktionen" mode="tertiary" onClick={(e) => op.current?.toggle(e)} size="small" />}
+                    <Button label="Vorschau" mode="tertiary" onClick={() => setPreviewing(true)} size="small" />
                     <Button
                         /*disabled={saving || (adminMode && (!selectedUser || positions.length === 0))}*/
                         label={adminMode ? (saving ? 'Wird erstellt …' : 'Erstellen') : 'Speichern'}

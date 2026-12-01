@@ -2,7 +2,9 @@
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 import { Invoice, InvoiceItem, User } from '@/app/types/Database';
 import { formatCurrency, formatDate } from '@/app/utils/formats';
-import { Rechnungsposten } from '@/app/types/rechnung/Rechnungen';
+import { Rechnung, Rechnungsposten, TempPosten } from '@/app/types/rechnung/Rechnungen';
+import { Kunde } from '@/app/types/clients';
+import { Team } from '@/app/types/teams';
 
 const styles = StyleSheet.create({
   page: { padding: 40, fontSize: 11, fontFamily: 'Helvetica' },
@@ -23,6 +25,9 @@ const styles = StyleSheet.create({
   col4: { width: '17%' },
   col5: { width: '18%', textAlign: 'right' },
   paragraph: { marginBottom: 16 },
+  paragraphNoSpacing: { marginBottom: 2 },
+  paragraphNoSpacingBold: { fontWeight: 'bold' },
+  row: { display: 'flex', gap: '0.5rem' },
   textSection: { marginTop: 32 },
   totals: { marginTop: 16, alignItems: 'flex-end' },
   totalRow: {
@@ -35,29 +40,58 @@ const styles = StyleSheet.create({
 });
 
 interface Props {
-  gross: number;
-  invoice: Invoice;
-  items: Rechnungsposten[];
-  recipient: User;
+  invoice: Rechnung;
+  items: Rechnungsposten[] | TempPosten[];
+  kunde?: Kunde | null;
+  mode: 'kunde' | 'user';
   net: number;
   tax: number;
+  team?: Team;
   total: number;
-  taxMultiplier: number;
+  taxMultiplier?: number;
+  user?: User;
 }
 
 export function InvoiceShowcase({
-  gross,
   invoice,
   items,
+  kunde,
+  mode,
   net,
-  recipient,
   tax,
+  team,
   total,
   taxMultiplier,
+  user
 }: Props) {
-  const dueDate = invoice.invoice_date_due
-    ? new Date(invoice.invoice_date_due)
-    : new Date(new Date(invoice.invoice_date ?? new Date()).getTime() + 7 * 24 * 60 * 60 * 1000);
+  const dueDate = invoice.bezahlziel
+    ? new Date(invoice.rechnungsdatum)
+    : new Date(new Date(invoice.rechnungsdatum ?? new Date()).getTime() + 7 * 24 * 60 * 60 * 1000);
+
+  // MODE
+  const admin = mode == 'user';
+
+  // RECHNUNGSEMPFÄNGER
+  const anschrift = admin ? `${user?.strasse} ${user?.hausnummer}` : `${kunde?.strasse} ${kunde?.hausnummer}`;
+  const iban = admin ? 'DE72100101238736048944' : team?.iban;
+  const plz = admin ? `${user?.plz} ${user?.ort}` : `${kunde?.plz} ${kunde?.ort}`;
+  const name = admin ? `${user?.vorname} ${user?.nachname}` : kunde?.name || '';
+  const ust = admin ? 'beantragt' : team?.ust || '';
+
+  // RECHNUNGSSTELLER
+  const firma = admin ? 'ADVACT' : team?.team_name;
+  const adresse = admin ? 'Klaus-Groth-Straße 9' : `${team?.anschrift_strasse} ${team?.anschrift_hausnummer}`;
+  const email = admin ? 'info@advact.de' : team?.team_email;
+  const kontoinhaber = admin ? 'ADVACT' : team?.team_name;
+  const ort = admin ? 'Hannover' : `${team?.anschrift_plz} ${team?.anschrift_ort}`
+  const telefon = admin ? '' : team?.team_telefon;
+  const web = admin ? 'https://advact.de' : team?.team_webseite;
+
+  // DATUM
+  const date = invoice.rechnungsdatum ? formatDate(invoice.rechnungsdatum) : '–';
+
+  // TAXES
+  const taxLabel = invoice.steuersatz > 0 ? 'Die Rechnung enthält die Mehrwertsteuer in Höhe von 19 %' : 'Die Rechnung enthält keine Umsatsteuer, da Rechnung gemäß Reverse-Charge-Verfahren'
 
   return (
     <Document>
@@ -65,20 +99,16 @@ export function InvoiceShowcase({
         {/* Header */}
         <View style={styles.header}>
           <View>
-            <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#4b39ef' }}>ADVACT</Text>
+            <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#4b39ef' }}>{firma}</Text>
             <Text style={{ fontSize: 9, color: '#888', marginTop: 4 }}>
-              ADVACT UG (haftungsbeschränkt)
+              {firma}
             </Text>
-            <Text style={{ fontSize: 9, color: '#888' }}>Haselnussweg 8, 31275 Hämelerwald</Text>
+            <Text style={{ fontSize: 9, color: '#888' }}>{adresse}, {ort}</Text>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={styles.title}>Rechnung</Text>
-            <Text style={{ fontSize: 10, marginTop: 4 }}>Nr. {invoice.invoice_number}</Text>
-            <Text style={{ fontSize: 10 }}>
-              {invoice.invoice_date
-                ? new Date(invoice.invoice_date).toLocaleDateString('de-DE')
-                : ''}
-            </Text>
+            <Text style={{ fontSize: 10, marginTop: 4 }}>Rechnungsnummer: {invoice.rechnungsnummer}</Text>
+            <Text style={{ fontSize: 10 }}>Rechnungsdatum: {date}</Text>
           </View>
         </View>
 
@@ -86,14 +116,11 @@ export function InvoiceShowcase({
         <View style={styles.section}>
           <Text style={{ fontSize: 9, color: '#888', marginBottom: 4 }}>RECHNUNGSEMPFÄNGER</Text>
           <Text style={styles.bold}>
-            {recipient.vorname} {recipient.nachname}
+            {name}
           </Text>
-          {recipient.anschrift && <Text style={{ fontSize: 10 }}>{recipient.anschrift}</Text>}
-          {recipient.plz && (
-            <Text style={{ fontSize: 10 }}>
-              {recipient.plz} {recipient.city}
-            </Text>
-          )}
+          <Text style={{ fontSize: 10 }}>{anschrift}</Text>
+          <Text style={{ fontSize: 10 }}>{plz}</Text>
+          {kunde && <Text style={{ fontSize: 10 }}>{kunde.ust}</Text>}
         </View>
 
         {/* Table */}
@@ -123,7 +150,7 @@ export function InvoiceShowcase({
             <Text>{formatCurrency(net)}</Text>
           </View>
           <View style={styles.totalRow}>
-            <Text>MwSt. ({taxMultiplier * 100}%)</Text>
+            <Text>MwSt. ({taxMultiplier || 0 * 100}%)</Text>
             <Text>{formatCurrency(tax)}</Text>
           </View>
           <View
@@ -140,11 +167,19 @@ export function InvoiceShowcase({
         {/* Text */}
         <View style={styles.textSection}>
           <Text style={styles.paragraph}>
-            Die Rechnung enthält die Mehrwertsteuer in Höhe von 19 %. Bitte überweisen Sie den
-            Rechnungsbetrag bis zum {formatDate(dueDate)} an das untenstehende Konto.
+            {taxLabel}. Bitte überweisen Sie den
+            Rechnungsbetrag bis zum {formatDate(invoice.bezahlziel)} an das untenstehende Konto.
           </Text>
+          <View style={styles.row}>
+            <Text style={styles.paragraphNoSpacingBold}>Kontoinhaber:</Text>
+            <Text style={styles.paragraphNoSpacing}>{kontoinhaber}</Text>
+          </View>
+          <View style={styles.row}>
+            <Text style={styles.paragraphNoSpacingBold}>IBAN: </Text>
+            <Text style={styles.paragraph}>{iban}</Text>
+          </View>
           <Text style={styles.paragraph}>Mit freundlichen Grüßen</Text>
-          <Text style={styles.paragraph}>Ihr Team von ADVACT</Text>
+          <Text style={styles.paragraph}>{firma}</Text>
         </View>
 
         {/* FOOTER */}
@@ -152,21 +187,18 @@ export function InvoiceShowcase({
           <View style={{ borderTopWidth: 0.5, borderColor: '#eee', paddingTop: 12 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <View>
-                <Text style={{ fontSize: 8, color: '#aaa' }}>ADVACT UG (haftungsbeschränkt)</Text>
-                <Text style={{ fontSize: 8, color: '#aaa' }}>Haselnussweg 8</Text>
-                <Text style={{ fontSize: 8, color: '#aaa' }}>31275 Hämelerwald</Text>
+                <Text style={{ fontSize: 8, color: '#aaa' }}>{firma}</Text>
+                <Text style={{ fontSize: 8, color: '#aaa' }}>{adresse}</Text>
+                <Text style={{ fontSize: 8, color: '#aaa' }}>{ort}</Text>
               </View>
               <View style={{ alignItems: 'flex-start' }}>
-                <Text style={{ fontSize: 8, color: '#aaa' }}>Tel.: 0176 / 845 076 32</Text>
-                <Text style={{ fontSize: 8, color: '#aaa' }}>info@advact.de</Text>
-                <Text style={{ fontSize: 8, color: '#aaa' }}>www.conek.de</Text>
+                <Text style={{ fontSize: 8, color: '#aaa' }}>Tel.: {telefon}</Text>
+                <Text style={{ fontSize: 8, color: '#aaa' }}>{email}</Text>
+                <Text style={{ fontSize: 8, color: '#aaa' }}>{web}</Text>
               </View>
               <View style={{ alignItems: 'flex-start' }}>
-                <Text style={{ fontSize: 8, color: '#aaa' }}>
-                  IBAN: DE66 2504 0066 0202 7621 00
-                </Text>
-                <Text style={{ fontSize: 8, color: '#aaa' }}>USt-IdNr.: DE450331164</Text>
-                <Text style={{ fontSize: 8, color: '#aaa' }}>Handelsreg.: HRB 209721</Text>
+                <Text style={{ fontSize: 8, color: '#aaa' }}>IBAN: {iban}</Text>
+                <Text style={{ fontSize: 8, color: '#aaa' }}>USt-IdNr.: {ust}</Text>
               </View>
             </View>
           </View>

@@ -13,12 +13,13 @@ import { Column } from 'primereact/column';
 import { Calendar } from 'primereact/calendar';
 import { formatCurrency, formatDate } from '@/app/utils/formats';
 import { Rechnung } from '@/app/types/rechnung/Rechnungen';
-import { fetchInvoicesByTeam } from '@/app/actions/documents/rechnungen';
 import StatCard from '@/app/components/cards/StatCard';
 import { createClient } from '@/app/utils/supabase/client';
 import { invoice_status } from '@/app/constants/Constants';
 import StatusTag from '@/app/components/status/StatusTag';
 import { useRouter } from 'next/navigation';
+import { fetchBelegeByTeam } from '@/app/actions/documents/belege';
+import { Beleg } from '@/app/utils/belege/types';
 
 type Statistik = {
   gesamt_anzahl: number;
@@ -46,7 +47,7 @@ export default function Belege() {
   const [monat, setMonat] = useState<Date>(new Date());
 
   // DATA
-  const [rechnungen, setRechnungen] = useState<Rechnung[]>([]);
+  const [belege, setBelege] = useState<Beleg[]>([]);
   const [stats, setStats] = useState<Statistik | null>(null);
 
   // INIT: Rechnungen laden
@@ -54,8 +55,8 @@ export default function Belege() {
     if (!team) return;
     const fetchData = async () => {
       setLoading(true);
-      const res = await fetchInvoicesByTeam(team.id);
-      setRechnungen(res);
+      const res = await fetchBelegeByTeam(team.id);
+      setBelege(res);
       setLoading(false);
     };
     fetchData();
@@ -67,7 +68,7 @@ export default function Belege() {
     const fetchStats = async () => {
       setStatsLoading(true);
       const { data, error } = await supabase
-        .rpc('rechnung_statistik', {
+        .rpc('ausgabe_statistik', {
           p_team_id: team.id,
           p_monat: `${monatKey(monat)}-01`,
         })
@@ -81,15 +82,15 @@ export default function Belege() {
   }, [team, monat, supabase]);
 
   // Tabelle auf den gewählten Monat filtern
-  const rechnungenImMonat = useMemo(
+  const ausgabenImMonat = useMemo(
     () =>
-      rechnungen.filter((r) => {
-        if (!r.rechnungsdatum) return false;
-        const datum = r.rechnungsdatum as Date | string;
+      belege.filter((r) => {
+        if (!r.datum) return false;
+        const datum = r.datum as Date | string;
         const key = typeof datum === 'string' ? datum.slice(0, 7) : monatKey(datum);
         return key === monatKey(monat);
       }),
-    [rechnungen, monat]
+    [belege, monat]
   );
 
   // TEMPLATES
@@ -102,8 +103,8 @@ export default function Belege() {
   }
 
   // ACTIONS
-  const selectInvoice = (rowData: Rechnung) => {
-    router.push(`/dashboard/rechnungen/${rowData.id}`);
+  const selectInvoice = (rowData: Beleg) => {
+    router.push(`/dashboard/finanzen/belege/${rowData.id}`);
   };
 
   if (loading || !userProfile) return (
@@ -134,7 +135,7 @@ export default function Belege() {
             value={monat}
             view="month"
           />
-          <Link href="/dashboard/belege/neu">
+          <Link href="/dashboard/finanzen/belege/neu">
             <Button icon={Plus} label="Neuer Beleg" mode="secondary" size="small" />
           </Link>
         </Row>
@@ -142,7 +143,7 @@ export default function Belege() {
       <DividerBlock height={2} />
       <Row gap={16} style={{ opacity: statsLoading ? 0.5 : 1 }}>
         <StatCard
-          header={`Alle Rechnungen (${stats?.gesamt_anzahl ?? 0})`}
+          header={`Alle Ausgaben (${stats?.gesamt_anzahl ?? 0})`}
           icon={Euro}
           mode="currency"
           value={stats?.gesamt_summe ?? 0}
@@ -162,11 +163,11 @@ export default function Belege() {
       </Row>
       <DividerBlock height={2} />
 
-      <DataTable onRowClick={(e) => selectInvoice(e.data as Rechnung)} value={rechnungenImMonat} emptyMessage="Keine Rechnungen in diesem Monat.">
-        <Column field="rechnungsnummer" header="#" />
-        <Column field="empfaenger" header="Empfänger" />
-        <Column body={(rowData: Rechnung) => formatCurrency(rowData.betrag_gesamt)} header="Betrag" />
-        <Column body={(rowData: Rechnung) => formatDate(rowData.rechnungsdatum)} header="Datum" />
+      <DataTable onRowClick={(e) => selectInvoice(e.data as Beleg)} value={ausgabenImMonat} emptyMessage="Keine Ausgaben für diesen Monat erfasst.">
+        <Column field="rechnungsnummer" header="#" style={{ width: 150}} />
+        <Column field="bezeichnung" header="Beschreibung" />
+        <Column body={(rowData: Beleg) => formatCurrency(rowData.betrag_gesamt)} header="Betrag" />
+        <Column body={(rowData: Beleg) => formatDate(rowData.datum)} header="Datum" />
         <Column body={statusTemplate} header="Status" />
       </DataTable>
     </div>

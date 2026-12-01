@@ -3,13 +3,19 @@
 import { createClient } from '@/app/utils/supabase/server';
 import { Task, TaskUpdate, User } from '../types/Database';
 
+export async function userDelete(id: number) {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase.from('user').delete().eq('id', id);
+  if (error) throw new Error(error.message);
+
+  return data;
+}
+
 export async function usersLoadAgentsAdmins(): Promise<User[]> {
   const supabase = await createClient();
 
-  const { data, error } = await supabase
-    .from('user')
-    .select('*')
-    .in('rolle', ['admin', 'agency']);
+  const { data, error } = await supabase.from('user').select('*').in('rolle', ['admin', 'agency']);
 
   if (error) throw new Error(error.message);
   return data || [];
