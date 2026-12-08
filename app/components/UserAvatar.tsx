@@ -10,7 +10,7 @@ interface Props {
   color?: string;
   collapsed?: boolean;
   fontSize: number;
-  height: number;
+  height?: number;
   onClick?: () => void;
   user?: User;
   width: number;
@@ -18,6 +18,8 @@ interface Props {
 
 export function UserAvatar({ backgroundColor, color, collapsed, fontSize, height, onClick, width }: Props) {
   const { userProfile } = useAuth();
+
+  const finalHeight = height ? height : width;
 
   const label = userProfile?.vorname ? userProfile?.vorname[0] : '';
   if (!userProfile?.avatar)
@@ -32,7 +34,7 @@ export function UserAvatar({ backgroundColor, color, collapsed, fontSize, height
           flexShrink: 0,
           fontSize,
           fontWeight: 700,
-          height,
+          height: finalHeight,
           width,
         }}
       />
@@ -47,7 +49,7 @@ export function UserAvatar({ backgroundColor, color, collapsed, fontSize, height
   );
 }
 
-export function UserAvatarOther({ backgroundColor, color, fontSize, height, user, width }: Props) {
+export function UserAvatarOther({ backgroundColor = 'var(--primary-5)', color = 'var(--primary)', fontSize, height, user, width = 32}: Props) {
   const label = `${user?.vorname[0]}${user?.nachname[0]}`;
 
   if (!user) return <Avatar label="?" shape="circle" />;
@@ -60,16 +62,17 @@ export function UserAvatarOther({ backgroundColor, color, fontSize, height, user
         style={{
           backgroundColor,
           color,
+          flexShrink: 0,
           fontSize,
           fontWeight: 700,
-          height,
+          height: width,
           width,
         }}
       />
     );
 
   return (
-    <Image
+    <img
       alt={`${user.vorname} ${user.nachname}`}
       height={height}
       src={user.avatar}

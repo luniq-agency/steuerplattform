@@ -17,13 +17,6 @@ interface UserProps {
 
 type UserOption = User & { fullName: string; fehlend: string[] };
 
-function UnvollstaendigTag({ fehlend }: { fehlend: string[] }) {
-    if (!fehlend.length) return null;
-    return (
-        <Tag icon={OctagonAlert} label="Profil unvollständig" />
-    );
-}
-
 export function UserSelectLabel({ label, onChange, options, value }: UserProps) {
     if (!options) return null;
 
@@ -41,7 +34,6 @@ export function UserSelectLabel({ label, onChange, options, value }: UserProps) 
     const userTemplate = (option: UserOption) => (
         <Row alignItems="center" gap={8} justifyContent="space-between">
             <span>{option.fullName}</span>
-            <UnvollstaendigTag fehlend={option.fehlend} />
         </Row>
     );
 
@@ -50,7 +42,6 @@ export function UserSelectLabel({ label, onChange, options, value }: UserProps) 
         option ? (
             <Row alignItems="center" gap={8} width="fit-content">
                 <span>{option.fullName}</span>
-                <UnvollstaendigTag fehlend={option.fehlend} />
             </Row>
         ) : (
             <span>{props.placeholder ?? 'Bitte wählen'}</span>

@@ -21,7 +21,7 @@ export type Rechnung = {
   rechnungsdatum: Date;
   rechnungsnummer: string;
   sendedatum: Date;
-  status: 'entwurf' | 'gesendet' | 'bezahlt' | 'ueberfaellig';
+  status: string;
   steuersatz: number;
   strasse: string;
   ust: string;

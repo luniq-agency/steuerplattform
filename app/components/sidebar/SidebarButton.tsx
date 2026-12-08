@@ -6,15 +6,15 @@ import { LucideIcon } from 'lucide-react';
 
 interface Props {
   action?: () => void;
-  collapsed?: boolean;
   exact?: boolean;
   hidden?: boolean;
   icon?: LucideIcon;
   label: string;
   target?: string;
+  visible?: boolean;
 }
 
-export default function AdminSidebarButton({ action, collapsed, exact, hidden = false, icon: Icon, label, target }: Props) {
+export default function AdminSidebarButton({ action, exact, hidden = false, icon: Icon, label, target, }: Props) {
   const pathname = usePathname();
 
   const isActive = !!target && (

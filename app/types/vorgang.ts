@@ -17,6 +17,13 @@ export type Vorgang = {
   user: number;
 };
 
+export type Vorgangaufgabe = {
+  erledigt: boolean;
+  id: number;
+  name: string;
+  vorgang: number;
+};
+
 export type Vorgangupdate = {
   body: string;
   created_at: Date;

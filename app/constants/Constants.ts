@@ -124,7 +124,7 @@ export const invoice_status = [
     bg: 'var(--neutral-bg)',
     color: 'var(--neutral-text)',
     label: 'Offen',
-    value: 'offen',
+    value: 'open',
   },
   {
     bg: '#EED7FC',
@@ -152,21 +152,21 @@ export const invoice_status = [
 
 export const job_categories = [
   {
-    bg: '#124559',
+    bg: 'var(--warning-bg)',
     label: 'Angestellt',
-    color: 'white',
+    color: 'var(--warning-color)',
     value: 'employed',
   },
   {
-    bg: '#FCEC52',
+    bg: 'var(--neutral-bg)',
     label: 'Freiberuflich',
-    color: 'black',
+    color: 'var(--neutral-text)',
     value: 'freelancer',
   },
   {
-    bg: '#EF709D',
+    bg: 'var(--success-bg)',
     label: 'Selbstständig',
-    color: 'white',
+    color: 'var(--success-text)',
     value: 'self-employed',
   },
 ];
@@ -305,7 +305,7 @@ export const ticket_status = [
   {
     label: 'Geöffnet',
     severity: 'primary',
-    value: 'offen',
+    value: 'open',
   },
   {
     label: 'Bereit zur Übergabe',
@@ -314,7 +314,7 @@ export const ticket_status = [
   },
   {
     label: 'In Bearbeitung',
-    value: 'in_bearbeitung'
+    value: 'in_bearbeitung',
   },
   {
     label: 'Warten auf Antwort',

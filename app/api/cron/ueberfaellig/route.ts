@@ -30,7 +30,7 @@ export async function GET(req: Request) {
     .select(
       'id, rechnungsnummer, betrag_gesamt, bezahlziel, mandant, stripe_invoice_id, erinnerung_anzahl, erinnerung_zuletzt'
     )
-    .in('status', ['offen', 'ueberfaellig'])
+    .in('status', ['open', 'ueberfaellig'])
     .lt('bezahlziel', heute)
     .not('stripe_invoice_id', 'is', null)
     .lt('erinnerung_anzahl', MAX_ERINNERUNGEN)

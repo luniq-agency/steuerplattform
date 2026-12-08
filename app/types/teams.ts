@@ -8,7 +8,9 @@ export type Team = {
   einzelkonto: boolean;
   iban: string;
   id: number;
+  land: string;
   team_email: string;
+  team_kontoinhaber: string;
   team_logo: string;
   team_name: string;
   team_telefon: string;

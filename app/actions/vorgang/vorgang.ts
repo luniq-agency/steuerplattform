@@ -1,12 +1,18 @@
 'use server';
 
-import { Vorgang, Vorgangupdate } from '@/app/types/vorgang';
+import { Vorgang, Vorgangaufgabe, Vorgangupdate } from '@/app/types/vorgang';
 import { createClient } from '@/app/utils/supabase/server';
 
 // CREATE
 export async function putVorgang(payload: Partial<Vorgang>): Promise<Vorgang> {
   const supabase = await createClient();
   const { data } = await supabase.from('vorgang').insert(payload).select().single();
+  return data;
+}
+
+export async function putVorgangAufgabe(payload: Partial<Vorgangaufgabe>): Promise<Vorgangaufgabe> {
+  const supabase = await createClient();
+  const { data } = await supabase.from('vorgang_aufgabe').insert(payload).select().single();
   return data;
 }
 
@@ -29,12 +35,15 @@ export async function fetchVorgangById(id: string | number): Promise<Vorgang> {
   return data;
 }
 
+export async function fetchVorgangAufgaben(id: string | number): Promise<Vorgangaufgabe[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from('vorgang_aufgabe').select().eq('vorgang', id);
+  return data || [];
+}
+
 export async function fetchVorgaengeAdmin(): Promise<Vorgang[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from('vorgang')
-    .select()
-    .neq('status', 'geschlossen');
+  const { data } = await supabase.from('vorgang').select().neq('status', 'geschlossen');
   return data || [];
 }
 
@@ -57,6 +66,20 @@ export async function patchVorgang(
 ): Promise<Vorgang> {
   const supabase = await createClient();
   const { data } = await supabase.from('vorgang').update(payload).select().eq('id', id).single();
+  return data;
+}
+
+export async function patchVorgangAufgabe(
+  payload: Partial<Vorgangaufgabe>,
+  id: string | number
+): Promise<Vorgangaufgabe> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('vorgang_aufgabe')
+    .update(payload)
+    .select()
+    .eq('id', id)
+    .single();
   return data;
 }
 

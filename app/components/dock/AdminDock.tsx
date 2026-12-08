@@ -20,8 +20,8 @@ export default function AdminDock() {
         {
             label: 'Kunden',
             icon: () => <Users strokeWidth={1.5} />,
-            command: () => router.push('/admin/kunden'),
-            target: '/admin/kunden'
+            command: () => router.push('/admin/mandanten'),
+            target: '/admin/mandanten'
         },
         {
             label: 'Agenturisten',

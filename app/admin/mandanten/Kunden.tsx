@@ -2,6 +2,7 @@
 
 import { usersLoadAll, usersLoadByRole, userUpdate } from '@/app/actions/users';
 import Button from '@/app/components/buttons/Button';
+import { IconButton } from '@/app/components/buttons/IconButton';
 import DividerBlock from '@/app/components/DividerBlock';
 import SearchBox from '@/app/components/forms/SearchBox';
 import { SelectLabel, UserSelectLabel } from '@/app/components/inputs/Select';
@@ -11,7 +12,7 @@ import { job_categories } from '@/app/constants/Constants';
 import { useAuth } from '@/app/context/AuthContext';
 import { User } from '@/app/types/Database';
 import { formatDate } from '@/app/utils/formats';
-import { Plus } from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Column } from 'primereact/column';
@@ -78,7 +79,7 @@ export default function Kunden() {
         await usersLoadAll();
     }
 
-    const selectClient = (u: User) => router.push(`/admin/kunden/${u.id}`);
+    const selectClient = (u: User) => router.push(`/admin/mandanten/${u.id}`);
 
     const resetFilter = () => {
         setSearch('');
@@ -86,6 +87,16 @@ export default function Kunden() {
     };
 
     // TEMPLATES
+    const actionTemplate = (rowData: User) => {
+        return (
+            <Row gap={4}>
+                <Link href={`/admin/mandanten/${rowData.id}`}>
+                    <IconButton icon={Pencil} />
+                </Link>
+            </Row>
+        )
+    }
+
     const bearbeiter = (rowData: User) => {
         const agenturist = agenturisten.find((a) => a.id == rowData.bearbeiter);
         if (!agenturist) return;
@@ -102,7 +113,7 @@ export default function Kunden() {
         <div className="page-content">
             <Row alignItems="center" justifyContent="space-between">
                 <h1>Kunden</h1>
-                <Link href="/admin/kunden/neu">
+                <Link href="/admin/mandanten/neu">
                     <Button icon={Plus} label="Neuer Kunde" mode="secondary" size="small" />
                 </Link>
             </Row>
@@ -136,7 +147,6 @@ export default function Kunden() {
             <DividerBlock height={1} />
             <DataTable
                 emptyMessage={filterAktiv ? 'Keine Kunden gefunden. Passe Suche oder Filter an.' : 'Noch keine Kunden vorhanden.'}
-                onRowClick={(e) => selectClient(e.data as User)}
                 onSelectionChange={(e) => setAuswahl(e.value as User[])}
                 paginator
                 rowHover
@@ -163,7 +173,9 @@ export default function Kunden() {
                     field="created_at"
                     header="Registriert seit"
                     sortable
+                    style={{ width: 250 }}
                 />
+                <Column body={actionTemplate} header="Aktionen" sortable style={{ width: 150 }} />
             </DataTable>
         </div>
     );

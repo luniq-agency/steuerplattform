@@ -25,9 +25,10 @@
 
 .searchBox {
   align-items: center;
-  background-color: white;
+  background-color: var(--input-bg);
   border: 1px solid var(--border-color);
   border-radius: 10px;
+  color: var(--foreground);
   display: flex;
   flex-direction: row;
   gap: 0.4rem;

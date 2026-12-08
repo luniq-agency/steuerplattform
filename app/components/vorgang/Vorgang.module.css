@@ -1,5 +1,19 @@
+.vorgangBox {
+  align-items: center;
+  border-bottom: 0.1px solid var(--border-color);
+  cursor: pointer;
+  display: flex;
+  gap: 0.5rem;
+  padding: 1rem;
+  transition: all 0.3s ease-in-out;
+}
+
+.vorgangBoxActive {
+  background-color: var(--primary-10);
+}
+
 .vorgangCard {
-    background-color: var(--background-container);
-    border: 1px solid var(--border-color);
-    border-radius: 20px;
+  background-color: var(--background-container);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
 }

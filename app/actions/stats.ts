@@ -51,31 +51,20 @@ export async function certificateStatsLoad(view: 'month' | 'year' | 'all') {
   return data;
 }
 
-export async function clientStatsLoad(view: 'month' | 'year' | 'all') {
+export async function clientStatsLoad(view: 'month' | 'year' | 'all' = 'month'): Promise<number> {
   const supabase = await createClient();
   const now = new Date();
+  const { start } = monatsGrenzen(now);
 
-  if (view === 'month') {
-    const { start, ende } = monatsGrenzen(now);
-    const { data, error } = await supabase
-      .from('stats_clients_daily')
-      .select('*')
-      .gte('day', start)
-      .lt('day', ende)
-      .order('day', { ascending: true });
-    if (error) throw error;
-    return data;
-  }
+  let query = supabase.from('stats_clients_monthly').select('count');
 
-  let query = supabase
-    .from('stats_clients_monthly')
-    .select('*')
-    .order('month', { ascending: true });
-  if (view === 'year') query = query.gte('month', `${now.getFullYear()}-01-01`);
+  if (view === 'month') query = query.eq('month', start);
+  else if (view === 'year') query = query.gte('month', `${now.getFullYear()}-01-01`);
 
   const { data, error } = await query;
   if (error) throw error;
-  return data;
+
+  return (data ?? []).reduce((summe, z) => summe + (Number(z.count) || 0), 0);
 }
 
 export async function clientMonthlyStatsLoad(view: 'month' | 'year' | 'all' = 'month') {

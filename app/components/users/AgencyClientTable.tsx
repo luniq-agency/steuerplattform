@@ -29,7 +29,7 @@ export default function AgencyClientTable({ agent, clients, mode = 'agency' }: P
 
     // ACTIONS
     const select = (u: User) => {
-        const path = mode == 'admin' ? `/admin/kunden/${u.id}` : `/agentur/mandanten/${u.id}`;
+        const path = mode == 'admin' ? `/admin/mandanten/${u.id}` : `/agentur/mandanten/${u.id}`;
         router.push(path)
     }
 

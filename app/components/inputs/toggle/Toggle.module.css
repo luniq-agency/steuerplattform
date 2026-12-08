@@ -1,0 +1,23 @@
+.toggleActive {
+  background-color: var(--primary) !important;
+  color: white !important;
+}
+
+.toggleButton {
+  background-color: transparent;
+  color: var(--foreground);
+  font-size: 12px;
+  height: 100%;
+  padding: 0px 4px;
+}
+
+.toggleWrapper {
+  align-items: center;
+  background-color: var(--input-bg);
+  border-radius: 8px;
+  display: flex;
+  gap: 0.25rem;
+  height: 36px;
+  padding: 4px;
+  width: fit-content;
+}

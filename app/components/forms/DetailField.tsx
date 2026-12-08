@@ -1,15 +1,26 @@
 interface Props {
   label: string;
-  value: string;
+  missing?: boolean;
+  type?: 'text' | 'family' | 'job';
+  value: string | number | React.ReactNode | undefined;
 }
 
-export default function DetailField({ label, value }: Props) {
+export default function DetailField({ label, missing, type = 'text', value }: Props) {
+  if (missing) return (
+    <div className="column width-100 gap-xs">
+      <div className="row align-center gap-xs">
+        <label>{label}</label>
+      </div>
+      <span style={{ color: 'red', fontSize: 14 }}>Fehlt</span>
+    </div>
+  )
+
   return (
     <div className="column width-100 gap-xs">
       <div className="row align-center gap-xs">
         <label>{label}</label>
       </div>
-      <span>{value}</span>
+      <span style={{ fontSize: 14 }}>{value}</span>
     </div>
   );
 }

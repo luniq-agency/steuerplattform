@@ -70,7 +70,7 @@ export default function ClientTable({ bearbeiter, clients, search }: Props) {
 
   //SELECTION
   const selectClient = (rowData: User) => {
-    router.push(`/admin/kunden/${rowData.id}`);
+    router.push(`/admin/mandanten/${rowData.id}`);
   };
 
   const show = () => {

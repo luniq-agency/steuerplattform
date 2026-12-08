@@ -9,12 +9,13 @@ import Link from 'next/link';
 import { UserAvatarOther } from '@/app/components/UserAvatar';
 
 interface Props {
-    clients: User[];
+  clients: User[];
 }
-export function ClientTableSmall({clients}:Props) {
+
+export function ClientTableSmall({ clients }: Props) {
   const actionTemplate = (rowData: User) => {
     return (
-      <Link href={`/admin/kunden/${rowData.id}`}>
+      <Link href={`/admin/mandanten/${rowData.id}`}>
         <Button className="button-square" icon="pi pi-search" text />
       </Link>
     );

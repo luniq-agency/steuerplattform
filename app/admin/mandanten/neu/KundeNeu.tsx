@@ -13,7 +13,7 @@ export default function KundeNeu() {
 
     // ACTIONS
     const save = async () => {
-        router.push('/admin/kunden');
+        router.push('/admin/mandanten');
         toast.current?.show({
             severity: 'success',
             summary: 'Mandant gespeichert',

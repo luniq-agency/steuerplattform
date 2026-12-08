@@ -60,10 +60,6 @@ export default function BelegEditor({ admin = false, beleg, header = 'Neue Ausga
     const { team, user, userProfile } = useAuth();
     const router = useRouter();
 
-    const idempotencyKey = useRef(crypto.randomUUID());
-
-    const path = admin ? 'admin' : 'dashboard/finanzen';
-
     const adminMode = admin || userProfile?.rolle === 'admin';
 
     // IMPORTS
@@ -80,22 +76,13 @@ export default function BelegEditor({ admin = false, beleg, header = 'Neue Ausga
     // INPUTS
     const [bezahlziehl, setBezahlziel] = useState<Date | null>(null);
     const [bezeichnung, setBezeichnung] = useState('');
-    const [email, setEmail] = useState('');
-    const [hausnummer, setHausnummer] = useState('');
     const [id, setId] = useState<number | null>(null);
-    const [kundennummer, setKundennummer] = useState('');
-    const [land, setLand] = useState('');
-    const [name, setName] = useState('');
-    const [ort, setOrt] = useState('');
-    const [plz, setPlz] = useState('');
     const [rechnungsdatum, setRechnungsdatum] = useState<Date | null>(null);
     const [rechnungsnummer, setRechnungsnummer] = useState('');
     const [send, setSend] = useState(false);
     const [status, setStatus] = useState('draft');
     const [steuersatz, setSteuersatz] = useState(0.19);
-    const [strasse, setStrasse] = useState('');
     const [type, setType] = useState('beleg');
-    const [ust, setUst] = useState('');
 
     // INIT
     useEffect(() => {
@@ -117,10 +104,6 @@ export default function BelegEditor({ admin = false, beleg, header = 'Neue Ausga
         setData();
     }, [beleg]);
 
-    // SELECTIONS
-    const [kundenProfil, setKundenProfil] = useState<Kunde | null>(null);
-    const [selectedKunde, setSelectedKunde] = useState<number | null>(null);
-
     // STATES
     const [preiseInklusive, setPreiseInklusive] = useState(beleg?.preise_inklusive ?? false);
     const [previewing, setPreviewing] = useState(false);
@@ -132,36 +115,37 @@ export default function BelegEditor({ admin = false, beleg, header = 'Neue Ausga
         const fetchData = async () => {
             const res = await fetchKundenByTeam(team?.id || 0);
             setKunden(res);
-            console.log("Firmen:", res)
         }
         fetchData();
     }, [admin, team?.id]);
 
     useEffect(() => {
-        if (!adminMode) return;
-        const fetchUsers = async () => {
-            const res = await usersLoadByRole('client');
-            setUsers(res ?? []);
-        };
-        fetchUsers();
-    }, [adminMode]);
-
-    useEffect(() => {
-        if (!selectedKunde) return;
-        const fetchData = async () => {
-            const res = await fetchKundeById(selectedKunde);
-            setEmail(res.email || '');
-            setHausnummer(res.hausnummer || '');
-            setKundenProfil(res);
-            setLand(res.land || '');
-            setName(res.name || '');
-            setOrt(res.ort || '');
-            setPlz(res.plz || '');
-            setStrasse(res.strasse || '');
-            setUst(res.ust || '');
+        if (!beleg) return;
+        const fetchPosten = async () => {
+            try {
+                const res = await fetchBelegPosten(beleg.id);
+                setItems(res);
+                setPositions(
+                    res.map((p, i) => ({
+                        id: String(p.id),
+                        index: i + 1,
+                        beschreibung: p.beschreibung ?? '',
+                        menge: Number(p.menge) || 0,
+                        einzelpreis: Number(p.einzelpreis) || 0,
+                        gesamtpreis: Number(p.gesamtpreis) || 0,
+                    }))
+                );
+            } catch (err) {
+                console.error(err);
+            }
         }
-        fetchData();
-    }, [selectedKunde])
+        fetchPosten();
+        setBezeichnung(beleg.bezeichnung || '');
+        setRechnungsdatum(beleg.datum || '');
+        setRechnungsnummer(beleg.rechnungsnummer || '');
+        setPreiseInklusive(beleg.preise_inklusive || true);
+        setStatus(beleg.status || 'draft');
+    }, [beleg])
 
     // CALCULATIONS
     const summe = Math.round(positions.reduce((s, p) => s + p.gesamtpreis, 0) * 100) / 100;
@@ -241,13 +225,13 @@ export default function BelegEditor({ admin = false, beleg, header = 'Neue Ausga
             <OverlayPanel ref={actions}>
                 <Column gap={8} padding={8}>
                     <CheckBox checked={send} label="Per E-Mail versenden" onCheck={setSend} />
-                    <Button disabled={saving} label={beleg ? 'Speichern' : 'Erstellen'} onClick={create} mode="primary" size="small" width="100%" />
+                    <Button disabled={saving} label="Speichern" onClick={create} mode="primary" size="small" width="100%" />
                 </Column>
             </OverlayPanel>
 
             <Row justifyContent="space-between">
                 <h1>{header}</h1>
-                <Row gap={8} width="fit-content">
+                <Row gap={4} width="fit-content">
                     {!neu && <Button label="Aktionen" mode="tertiary" onClick={(e) => op.current?.toggle(e)} size="small" />}
                     <Button label="Vorschau" mode="tertiary" onClick={() => setPreviewing(true)} size="small" />
                     <Button
@@ -270,7 +254,6 @@ export default function BelegEditor({ admin = false, beleg, header = 'Neue Ausga
                         <>
                             <TextInputLabel label="Bezeichnung" onChange={setBezeichnung} value={bezeichnung} />
                             <TextInputLabel label="Rechnungsnummer" onChange={setRechnungsnummer} value={rechnungsnummer} />
-                            <SelectLabel label="Rechnung/Gutschrift" onChange={setType} options={rechnungTypes} value={type} />
                             <DatePicker label="Rechnungsdatum" onChange={setRechnungsdatum} value={rechnungsdatum} />
                         </>
                     )}

@@ -16,11 +16,13 @@ import RechnungTable from '@/app/components/invoices/RechnungTable';
 import SearchBox from '@/app/components/forms/SearchBox';
 import { SelectLabel } from '@/app/components/inputs/select/SelectLabel';
 import { Calendar } from 'primereact/calendar';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { invoice_status, job_categories } from '@/app/constants/Constants';
 import { rechnungsKennzahlen } from '@/app/utils/rechnungen/chart';
 import { vergleiche } from '@/app/utils/vergleich';
 import { zielFuerRolle } from '@/app/utils/roles';
+import { Toast } from 'primereact/toast';
+import { invoicesLoadTeam } from '@/app/actions/invoice';
 
 const BERUF_OPTIONEN = [{ label: 'Alle Berufsstatus', value: '' }, ...job_categories];
 const OHNE_ANGABE = 'Ohne Angabe';
@@ -44,6 +46,12 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
   const { userProfile } = useAuth();
   const router = useRouter();
 
+  // DATA
+  const [rechnungen, setRechnungen] = useState<Rechnung[]>([]);
+
+  // REFS
+  const toast = useRef<Toast | null>(null);
+
   // FILTER
   const [berufFilter, setBerufFilter] = useState('');
   const [search, setSearch] = useState('');
@@ -64,12 +72,14 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
   const mandantMap = useMemo(() => new Map(clients.map((c) => [Number(c.id), c])), [clients]);
   const berufVon = (r: Rechnung) => mandantMap.get(Number(r.mandant))?.berufsstatus || '';
 
+  const data = rechnungen.length > 0 ? rechnungen : invoices;
+
   // 1. Monat
   const imMonat = useMemo(() => {
-    if (!monat) return invoices;
+    if (!monat) return data;
     const key = monatKey(monat);
-    return invoices.filter((r) => r.rechnungsdatum && monatKey(r.rechnungsdatum as Date | string) === key);
-  }, [invoices, monat]);
+    return data.filter((r) => r.rechnungsdatum && monatKey(r.rechnungsdatum as Date | string) === key);
+  }, [data, monat]);
 
   const imBeruf = useMemo(
     () => (berufFilter ? imMonat.filter((r) => berufVon(r) === berufFilter) : imMonat),
@@ -183,7 +193,17 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
   );
 
   const zeitraum = monat ? monat.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }) : 'gesamt';
-  console.log('Vormonat:', statsVormonat, 'Vorjahr:', jahresWerte.umsatzVorjahr);
+
+  // ACTIONS
+  const successInvoices = async () => {
+    toast.current?.show({
+      severity: 'success',
+      summary: 'Rechnungen aktualisiert',
+      detail: 'Die Rechnungen wurden aktualisiert.',
+    });
+    const invoiceRes = await invoicesLoadTeam(7);
+    setRechnungen(invoiceRes);
+  }
 
   if (!userProfile || userProfile.rolle !== 'admin') return null;
 
@@ -234,7 +254,7 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
         {filterAktiv && <Button label="Filter zurücksetzen" mode="tertiary" onClick={resetFilter} size="small" />}
       </Row>
       <DividerBlock height={1} />
-      <RechnungTable rechnungen={gefiltert} role="admin" />
+      <RechnungTable onSuccess={successInvoices} rechnungen={gefiltert} role="admin" />
     </div>
   );
 }

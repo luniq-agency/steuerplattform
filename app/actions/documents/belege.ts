@@ -28,6 +28,12 @@ export async function createBeleg(
   return { id };
 }
 
+export async function fetchBeleg(id: number | string): Promise<Beleg> {
+  const supabase = await createClient();
+  const { data } = await supabase.from('ausgabe').select().eq('id', id).single();
+  return data;
+}
+
 export async function fetchBelegeByTeam(team: number): Promise<Beleg[]> {
   const supabase = await createClient();
   const { data } = await supabase.from('ausgabe').select().eq('team', team);

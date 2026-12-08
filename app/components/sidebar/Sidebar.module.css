@@ -18,7 +18,7 @@
 }
 
 .sidebar {
-  background-color: var(--background-sidebar);
+  background-color: var(--background-container);
   border-right: 1px solid var(--border-color);
   color: var(--foreground);
   display: flex;
@@ -31,7 +31,7 @@
 }
 
 .sidebarCollapsed {
-  background-color: var(--background-sidebar);
+  background-color: var(--background-container);
   color: white;
   display: flex;
   flex-direction: column;
@@ -43,7 +43,7 @@
 .sidebarButton {
   background-color: transparent;
   border-radius: 10px;
-  color: var(--foreground);
+  color: var(--text-tertiaty);
   font-size: 13px;
   padding: 0.5rem 0.5rem;
   transition: all 0.3s ease-out;
@@ -56,10 +56,12 @@
 }
 
 .sidebarButtonActive {
-  background-color: var(--background-active);
+  background-color: var(--primary-10);
   border-radius: 10px;
+  color: var(--primary);
   cursor: inherit;
   font-size: 13px;
+  font-weight: bold;
   opacity: 1;
   padding: 0.5rem 0.5rem;
   transition: all 0.3s ease-out;

@@ -32,7 +32,7 @@ export default function AdminDashboard() {
   // DATA
   const [admins, setAdmins] = useState<User[]>([]);
   const [clients, setClients] = useState<User[]>([]);
-  const [registrations, setRegistrations] = useState<Registration[]>([]);
+  const [registrations, setRegistrations] = useState(0);
   const [tasks, setTasks] = useState<Vorgang[]>([]);
 
   // INIT
@@ -62,7 +62,7 @@ export default function AdminDashboard() {
       <DividerBlock height={1} />
       <Grid columns={2} gap={16}>
         <StatCard header="Offene Aufgaben" icon={ListCheck} value={tasks.length} />
-        <StatCard header="Anmeldungen (Dieser Monat)" icon={Users} value={registrations.length ?? 0} />
+        <StatCard header="Anmeldungen (Dieser Monat)" icon={Users} value={registrations ?? 0} />
         <DashboardContainer
           header="Offene Aufgaben"
           target="/admin/vorgaenge"
@@ -72,7 +72,7 @@ export default function AdminDashboard() {
         </DashboardContainer>
         <DashboardContainer
           header="Letzte Anmeldungen"
-          target="/admin/kunden"
+          target="/admin/mandanten"
           targetLabel="Alle ansehen"
         >
           <ClientTableSmall clients={clients} />

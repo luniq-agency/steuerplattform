@@ -124,7 +124,7 @@ export default function Rechnungen() {
             view="month"
           />
           <IconButton icon={ChevronRight} onClick={() => monatVerschieben(1)} />
-          <Link href="/dashboard/finanzen/rechnungen/neu">
+          <Link href="/dashboard/finanzen/einnahmen/neu">
             <Button icon={Plus} label="Neue Rechnung" mode="secondary" size="small" />
           </Link>
         </Row>

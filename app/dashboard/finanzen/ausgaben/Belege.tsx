@@ -20,6 +20,7 @@ import StatusTag from '@/app/components/status/StatusTag';
 import { useRouter } from 'next/navigation';
 import { fetchBelegeByTeam } from '@/app/actions/documents/belege';
 import { Beleg } from '@/app/utils/belege/types';
+import AusgabenCreator from '@/app/components/ausgaben/AusgabenCreator';
 
 type Statistik = {
   gesamt_anzahl: number;
@@ -42,6 +43,7 @@ export default function Belege() {
   // STATES
   const [loading, setLoading] = useState(true);
   const [statsLoading, setStatsLoading] = useState(false);
+  const [visible, setVisible] = useState(false);
 
   // INPUTS
   const [monat, setMonat] = useState<Date>(new Date());
@@ -104,7 +106,7 @@ export default function Belege() {
 
   // ACTIONS
   const selectInvoice = (rowData: Beleg) => {
-    router.push(`/dashboard/finanzen/belege/${rowData.id}`);
+    router.push(`/dashboard/finanzen/ausgaben/${rowData.id}`);
   };
 
   if (loading || !userProfile) return (
@@ -114,7 +116,7 @@ export default function Belege() {
         <Row alignItems="center" gap={8} width="fit-content">
           <SkeletonGrid columns="1fr" count={1} gap={16} height="36px" width="185px" />
           <Link href="/dashboard/belege/neu">
-            <Button icon={Plus} label="Neue Rechnung" mode="secondary" size="small" />
+            <Button icon={Plus} label="Neuer Beleg" mode="secondary" size="small" />
           </Link>
         </Row>
       </Row>
@@ -135,9 +137,7 @@ export default function Belege() {
             value={monat}
             view="month"
           />
-          <Link href="/dashboard/finanzen/belege/neu">
-            <Button icon={Plus} label="Neuer Beleg" mode="secondary" size="small" />
-          </Link>
+          <AusgabenCreator />
         </Row>
       </Row>
       <DividerBlock height={2} />
@@ -162,9 +162,8 @@ export default function Belege() {
         />
       </Row>
       <DividerBlock height={2} />
-
       <DataTable onRowClick={(e) => selectInvoice(e.data as Beleg)} value={ausgabenImMonat} emptyMessage="Keine Ausgaben für diesen Monat erfasst.">
-        <Column field="rechnungsnummer" header="#" style={{ width: 150}} />
+        <Column field="rechnungsnummer" header="#" style={{ width: 150 }} />
         <Column field="bezeichnung" header="Beschreibung" />
         <Column body={(rowData: Beleg) => formatCurrency(rowData.betrag_gesamt)} header="Betrag" />
         <Column body={(rowData: Beleg) => formatDate(rowData.datum)} header="Datum" />

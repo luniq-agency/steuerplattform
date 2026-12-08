@@ -5,11 +5,12 @@ import { formatCurrency, formatDate } from '@/app/utils/formats';
 import { Rechnung, Rechnungsposten, TempPosten } from '@/app/types/rechnung/Rechnungen';
 import { Kunde } from '@/app/types/clients';
 import { Team } from '@/app/types/teams';
+import { getLandName, LAENDER_SORTIERT } from '@/app/constants/countries';
 
 const styles = StyleSheet.create({
   page: { padding: 40, fontSize: 11, fontFamily: 'Helvetica' },
   header: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 32 },
-  title: { fontSize: 22, fontWeight: 'bold' },
+  title: { fontSize: 32, fontWeight: 'bold', letterSpacing: -2 },
   section: { marginBottom: 16 },
   table: { marginTop: 16 },
   tableRow: {
@@ -24,10 +25,13 @@ const styles = StyleSheet.create({
   col3: { width: '15%' },
   col4: { width: '17%' },
   col5: { width: '18%', textAlign: 'right' },
+  column: { display: 'flex', flexDirection: 'column' },
+  divider: { height: 16 },
   paragraph: { marginBottom: 16 },
   paragraphNoSpacing: { marginBottom: 2 },
   paragraphNoSpacingBold: { fontWeight: 'bold' },
-  row: { display: 'flex', gap: '0.5rem' },
+  row: { display: 'flex', flexDirection: 'row', gap: 2 },
+  rowSpaceBetween: { display: 'flex', flexDirection: 'row', justifyContent: 'space-between', width: "100%" },
   textSection: { marginTop: 32 },
   totals: { marginTop: 16, alignItems: 'flex-end' },
   totalRow: {
@@ -64,10 +68,6 @@ export function InvoiceShowcase({
   taxMultiplier,
   user
 }: Props) {
-  const dueDate = invoice.bezahlziel
-    ? new Date(invoice.rechnungsdatum)
-    : new Date(new Date(invoice.rechnungsdatum ?? new Date()).getTime() + 7 * 24 * 60 * 60 * 1000);
-
   // MODE
   const admin = mode == 'user';
 
@@ -79,16 +79,24 @@ export function InvoiceShowcase({
   const ust = admin ? 'beantragt' : team?.ust || '';
 
   // RECHNUNGSSTELLER
-  const firma = admin ? 'ADVACT' : team?.team_name;
   const adresse = admin ? 'Klaus-Groth-Straße 9' : `${team?.anschrift_strasse} ${team?.anschrift_hausnummer}`;
   const email = admin ? 'info@advact.de' : team?.team_email;
-  const kontoinhaber = admin ? 'ADVACT' : team?.team_name;
+  const firma = admin ? 'ADVACT' : team?.team_name;
+  const kontoinhaber = admin ? 'ADVACT' : team?.team_kontoinhaber;
   const ort = admin ? 'Hannover' : `${team?.anschrift_plz} ${team?.anschrift_ort}`
   const telefon = admin ? '' : team?.team_telefon;
   const web = admin ? 'https://advact.de' : team?.team_webseite;
 
   // DATUM
   const date = invoice.rechnungsdatum ? formatDate(invoice.rechnungsdatum) : '–';
+
+  // LAND
+  const landCodeKunde = (admin ? 'de' : kunde?.land) || '';
+  const landCodeSteller = (admin ? 'de' : team?.land ?? team?.land) || '';
+  const showLand =
+    !!landCodeKunde && !!landCodeSteller && landCodeKunde.toLowerCase() !== landCodeSteller.toLowerCase();
+  const landKunde = getLandName(landCodeKunde);
+  const landSteller = getLandName(landCodeSteller);
 
   // TAXES
   const taxLabel = invoice.steuersatz > 0 ? 'Die Rechnung enthält die Mehrwertsteuer in Höhe von 19 %' : 'Die Rechnung enthält keine Umsatsteuer, da Rechnung gemäß Reverse-Charge-Verfahren'
@@ -98,14 +106,7 @@ export function InvoiceShowcase({
       <Page size="A4" style={styles.page}>
         {/* Header */}
         <View style={styles.header}>
-          <View>
-            <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#4b39ef' }}>{firma}</Text>
-            <Text style={{ fontSize: 9, color: '#888', marginTop: 4 }}>
-              {firma}
-            </Text>
-            <Text style={{ fontSize: 9, color: '#888' }}>{adresse}, {ort}</Text>
-          </View>
-          <View style={{ alignItems: 'flex-end' }}>
+          <View style={{ alignItems: 'flex-start' }}>
             <Text style={styles.title}>Rechnung</Text>
             <Text style={{ fontSize: 10, marginTop: 4 }}>Rechnungsnummer: {invoice.rechnungsnummer}</Text>
             <Text style={{ fontSize: 10 }}>Rechnungsdatum: {date}</Text>
@@ -113,15 +114,32 @@ export function InvoiceShowcase({
         </View>
 
         {/* Recipient */}
-        <View style={styles.section}>
-          <Text style={{ fontSize: 9, color: '#888', marginBottom: 4 }}>RECHNUNGSEMPFÄNGER</Text>
-          <Text style={styles.bold}>
-            {name}
-          </Text>
-          <Text style={{ fontSize: 10 }}>{anschrift}</Text>
-          <Text style={{ fontSize: 10 }}>{plz}</Text>
-          {kunde && <Text style={{ fontSize: 10 }}>{kunde.ust}</Text>}
+        <View>
+          <View style={styles.rowSpaceBetween}>
+            <View style={{ width: "100%" }}>
+              <Text style={{ fontSize: 9, color: '#888', marginBottom: 4 }}>RECHNUNGSEMPFÄNGER</Text>
+              <Text style={styles.bold}>
+                {name}
+              </Text>
+              <Text style={{ fontSize: 10 }}>{anschrift}</Text>
+              <Text style={{ fontSize: 10 }}>{plz}</Text>
+              {showLand && <Text style={{ fontSize: 10 }}>{landKunde}</Text>}
+              {kunde && <Text style={{ fontSize: 10 }}>{kunde.ust}</Text>}
+            </View>
+            <View style={{ alignItems: 'flex-end', width: "100%" }}>
+              <Text style={{ fontSize: 9, color: '#888', marginBottom: 4 }}>RECHNUNGSSTELLER</Text>
+              <Text style={styles.bold}>
+                {firma}
+              </Text>
+              <Text style={{ fontSize: 10 }}>{adresse}</Text>
+              <Text style={{ fontSize: 10 }}>{ort}</Text>
+              {showLand && <Text style={{ fontSize: 10 }}>{landSteller}</Text>}
+              {kunde && <Text style={{ fontSize: 10 }}>{team?.ust}</Text>}
+            </View>
+          </View>
         </View>
+
+        <View style={{ height: 16 }} />
 
         {/* Table */}
         <View style={styles.table}>

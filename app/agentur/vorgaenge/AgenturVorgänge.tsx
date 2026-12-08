@@ -69,7 +69,7 @@ export default function AgenturVorgänge({ onSubmit }: Props) {
 
     // FILTER
     const completed = tickets.filter((t) => t.status === 'abgeschlossen');
-    const open = tickets.filter((t) => t.status === 'offen' || t.status === 'neu');
+    const open = tickets.filter((t) => t.status === 'open' || t.status === 'neu');
 
     // ACTIONS
 

@@ -7,10 +7,11 @@ import Image from 'next/image';
 import { useAuth } from '@/app/context/AuthContext';
 import NotificationButton from '../notifications/NotificationButton';
 import { UserAvatar } from '../UserAvatar';
-import { Briefcase, BriefcaseBusiness, CardSim, ChartArea, CheckCheck, File, FileQuestion, Folder, Grid, Grid2X2, Handshake, LogOut, Receipt, Repeat, SquareKanban, Users } from 'lucide-react';
+import { BanknoteArrowDown, BanknoteArrowUp, Briefcase, BriefcaseBusiness, CardSim, ChartArea, CheckCheck, File, FileQuestion, Folder, Grid, Grid2X2, Handshake, LogOut, Receipt, Repeat, SquareKanban, Users } from 'lucide-react';
 import Column from '../layout/Column';
 import Row from '../layout/Row';
 import SidebarLabel from './SidebarLabel';
+import ThemeToggle from "../theme/ThemeToggle";
 
 export default function ClientSidebar() {
   const { logout, team, userProfile } = useAuth();
@@ -21,7 +22,10 @@ export default function ClientSidebar() {
     <>
       <div className={styles.sidebar}>
         <div className={styles.sidebarTop}>
-          <img alt="ADVACT Logo" height={20} loading="eager" src="/advact-logo-black.png" width={100} />
+          <Row alignItems="center" justifyContent="space-between">
+            <img alt="ADVACT Logo" className="logo-sidebar" height={20} loading="eager" src="/advact-logo-black.png" width={100} />
+            <ThemeToggle />
+          </Row>
           <DividerBlock height={1} />
           <Row alignItems='center' gap={8}>
             <UserAvatar fontSize={16} height={32} user={userProfile} width={32} />
@@ -42,15 +46,16 @@ export default function ClientSidebar() {
           <DividerBlock height={1} />
           <SidebarLabel label="Finanzen" />
           <AdminSidebarButton exact icon={ChartArea} label="Überblick" target="/dashboard/finanzen" />
-          <AdminSidebarButton icon={File} label="Rechnungen" target="/dashboard/finanzen/rechnungen" />
-          <AdminSidebarButton hidden={!isDev} icon={Receipt} label="Belege/Ausgaben" target="/dashboard/finanzen/belege" />
-          <DividerBlock height={1} />
+          <AdminSidebarButton icon={BanknoteArrowUp} label="Einnahmen" target="/dashboard/finanzen/einnahmen" />
+          <AdminSidebarButton hidden={!isDev} icon={BanknoteArrowDown} label="Ausgaben" target="/dashboard/finanzen/ausgaben" />
+          <DividerBlock hidden={!isDev} height={1} />
           <SidebarLabel hidden={!isDev} label="Projektmanagement" />
           <AdminSidebarButton hidden={!isDev} icon={SquareKanban} label="Projekte" target="/dashboard/projekte" />
           <DividerBlock height={1} />
           <SidebarLabel label="Unternehmen" />
-          <AdminSidebarButton hidden={!team?.einzelkonto || !isDev} icon={BriefcaseBusiness} label="Mein Unternehmen" target="/dashboard/team" />
-          <AdminSidebarButton hidden={!team?.einzelkonto} icon={Users} label="Mitarbeiter" target="/dashboard/team/mitarbeiter" />
+          <AdminSidebarButton hidden={!team?.einzelkonto || !isDev} exact icon={BriefcaseBusiness} label="Mein Unternehmen" target="/dashboard/team" />
+          <AdminSidebarButton hidden={team?.einzelkonto} icon={Users} label="Mitarbeiter" target="/dashboard/team/mitarbeiter" />
+          <AdminSidebarButton hidden={team?.einzelkonto} icon={Users} label="Abrechnung" target="/dashboard/team/abrechnung" />
           <AdminSidebarButton icon={Handshake} label="Kunden" target="/dashboard/kunden" />
           <DividerBlock height={1} />
           <SidebarLabel label="Hilfe & Support" />

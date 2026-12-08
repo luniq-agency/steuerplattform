@@ -21,3 +21,20 @@ export async function fetchInvoicePositions(id: string | number): Promise<Rechnu
   const { data } = await supabase.from('rechnungsposten').select('*').eq('rechnung', id);
   return data || [];
 }
+
+// DELETE
+export async function deleteInvoice(id: string | number) {
+  const supabase = await createClient();
+  const { data } = await supabase.from('rechnung').delete().eq('id', id).single();
+  return data;
+}
+
+// UPDATE
+export async function updateInvoice(
+  payload: Partial<Rechnung>,
+  id: string | number
+): Promise<Rechnung> {
+  const supabase = await createClient();
+  const { data } = await supabase.from('rechnung').update(payload).eq('id', id).select().single();
+  return data;
+}

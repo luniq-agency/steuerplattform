@@ -126,7 +126,7 @@ export async function adminCreateInvoice(
         mandant: mandant.id,
         rechnungsdatum: new Date().toISOString().slice(0, 10),
         rechnungsnummer: final.number ?? '',
-        status: 'offen',
+        status: 'open',
         steuersatz: input.steuersatz,
         stripe_invoice_id: final.id,
         stripe_url: final.hosted_invoice_url,

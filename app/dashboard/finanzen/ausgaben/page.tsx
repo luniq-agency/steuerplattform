@@ -1,13 +1,13 @@
 import { Metadata } from 'next';
-import Kalender from './Kalender';
+import Belege from './Belege';
 
 export const metadata: Metadata = {
-    title: 'Kalender | ADVACT',
+    title: 'Ausgaben | ADVACT',
     description: '',
 };
 
 export default function DashboardDocumentsPage() {
     return (
-        <Kalender />
+        <Belege />
     );
 }

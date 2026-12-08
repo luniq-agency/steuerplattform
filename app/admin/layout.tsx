@@ -27,10 +27,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <main className="page-dashboard">
-      <div className="page-admin">
-        <Topbar />
+      <AdminSidebar />
+      <div className="page-content" style={{ padding: 0 }}>
         {children}
-        <AdminDock />
       </div>
     </main>
   );

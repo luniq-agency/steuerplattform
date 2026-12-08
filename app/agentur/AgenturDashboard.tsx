@@ -53,7 +53,7 @@ export default function AgenturDashboard() {
 
     // TICKETS
     const completed = tickets.filter((t) => t.status == 'ready');
-    const open = tickets.filter((t) => t.status == 'offen' || t.status == 'neu');
+    const open = tickets.filter((t) => t.status == 'open' || t.status == 'neu');
 
     // TEMPLATE
     const fehltTemplate = (c: MandantMitStatus) => (

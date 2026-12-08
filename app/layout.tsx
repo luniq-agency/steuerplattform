@@ -24,7 +24,21 @@ const special = Cactus_Classical_Serif({
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="de" className={`${body.variable} ${headings.variable} ${special.variable} h-full antialiased`}>
+    <html lang="de" className={`${body.variable} ${headings.variable} ${special.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{
+              var t = localStorage.getItem('theme');
+              if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+              document.documentElement.dataset.theme = t;
+              var l = document.getElementById('prime-theme');
+              if (l) l.href = '/themes/' + (t === 'dark' ? 'dark' : 'light') + '.css';
+            }catch(e){}})();`,
+          }}
+        />
+        <link href="/themes/light.css" id="prime-theme" rel="stylesheet" />
+      </head>
       <body>
         <PrimeReactLocaleProvider>
           <AuthProvider>

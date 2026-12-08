@@ -98,7 +98,7 @@
 
 .iconButton {
   align-items: center;
-  background-color: var(--button-secondary);
+  background-color: var(--button-tertiary);
   cursor: pointer;
   display: flex;
   height: 32px;

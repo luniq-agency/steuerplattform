@@ -84,9 +84,14 @@
   background: #e9e9e6;
 }
 
+.eintragName {
+  font-size: 11px;
+}
+
 .eintragTitel {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
+  text-overflow: ellipsis;
 }
 
 .ueberfaellig {

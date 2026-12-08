@@ -36,6 +36,8 @@ import CheckBox from "../../inputs/checkbox/CheckBox";
 import InvoicePDFPreview from "../../invoices/InvoicePreview";
 import { InvoiceShowcase } from "../../invoices/InvoiceShowcase";
 import { PDFViewer } from "@react-pdf/renderer";
+import TaxToggle from "../../inputs/toggle/TaxToggle";
+import { rechnungsstatus } from "@/app/constants/status/invoices";
 
 const rechnungTypes = [
     {
@@ -376,7 +378,7 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
 
             <Row justifyContent="space-between">
                 <h1>{header}</h1>
-                <Row gap={8} width="fit-content">
+                <Row gap={4} width="fit-content">
                     {!neu && <Button label="Aktionen" mode="tertiary" onClick={(e) => op.current?.toggle(e)} size="small" />}
                     <Button label="Vorschau" mode="tertiary" onClick={() => setPreviewing(true)} size="small" />
                     <Button
@@ -400,9 +402,10 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
                             <TextInputLabel label="Rechnungsnummer" onChange={setRechnungsnummer} value={rechnungsnummer} />
                             <SelectLabel label="Rechnung/Gutschrift" onChange={setType} options={rechnungTypes} value={type} />
                             <DatePicker label="Rechnungsdatum" onChange={setRechnungsdatum} value={rechnungsdatum} />
+                            <DatePicker label="Zahlungsziel" onChange={setBezahlziel} value={bezahlziehl} />
                         </>
                     )}
-                    <SelectLabel label="Status" onChange={setStatus} options={invoice_status} value={status} />
+                    <SelectLabel label="Status" onChange={setStatus} options={rechnungsstatus} value={status} />
                 </Grid>
             </DashboardContainer>
             <DividerBlock height={1} />
@@ -423,30 +426,17 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
                     {!adminMode && <TextInputLabel label="Umsatzsteuer-Identifikation" onChange={setUst} value={ust} />}
                     <Column gap={4}>
                         <label>Preise</label>
-                        <Row gap={4} width="fit-content">
-                            <Button
-                                label="zzgl. USt."
-                                mode={!preiseInklusive && steuersatz > 0 ? 'secondary' : 'tertiary'}
-                                onClick={() => { setPreiseInklusive(false); setSteuersatz(0.19); }}
-                                size="medium"
-                            />
-                            <Button
-                                label="inkl. USt."
-                                mode={preiseInklusive && steuersatz > 0 ? 'secondary' : 'tertiary'}
-                                onClick={() => { setPreiseInklusive(true); setSteuersatz(0.19); }}
-                                size="medium"
-                            />
-                            {!admin && <Button
-                                label="Ohne"
-                                mode={steuersatz === 0 ? 'secondary' : 'tertiary'}
-                                onClick={() => { setPreiseInklusive(false); setSteuersatz(0); }}
-                                size="medium"
-                            />}
-                        </Row>
+                        <TaxToggle
+                            onChange={({ preiseInklusive, steuersatz }) => {
+                                setPreiseInklusive(preiseInklusive);
+                                setSteuersatz(steuersatz);
+                            }}
+                            optionen={adminMode ? ['zzgl', 'inkl'] : ['zzgl', 'inkl', 'ohne']}
+                            preiseInklusive={preiseInklusive}
+                            steuersatz={steuersatz}
+                        />
                     </Column>
                 </Grid>
-                <DividerBlock height={1} />
-                <Button label={selectedKunde ? 'Kunde aktualisieren' : 'Kunde speichern'} mode="secondary" onClick={saveClient} size="small" />
             </DashboardContainer>
             <DividerBlock height={1} />
             <DashboardContainer>
