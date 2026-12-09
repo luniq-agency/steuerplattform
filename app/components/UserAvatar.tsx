@@ -35,6 +35,8 @@ export function UserAvatar({ backgroundColor, color, collapsed, fontSize, height
           fontSize,
           fontWeight: 700,
           height: finalHeight,
+          maxHeight: width,
+          maxWidth: width,
           width,
         }}
       />
@@ -49,8 +51,8 @@ export function UserAvatar({ backgroundColor, color, collapsed, fontSize, height
   );
 }
 
-export function UserAvatarOther({ backgroundColor = 'var(--primary-5)', color = 'var(--primary)', fontSize, height, user, width = 32}: Props) {
-  const label = `${user?.vorname[0]}${user?.nachname[0]}`;
+export function UserAvatarOther({ backgroundColor = 'var(--primary-5)', color = 'var(--primary)', fontSize, height, user, width = 32 }: Props) {
+  const label = user?.vorname && user.nachname ? `${user?.vorname}${user?.nachname}` : '';
 
   if (!user) return <Avatar label="?" shape="circle" />;
 
@@ -66,6 +68,8 @@ export function UserAvatarOther({ backgroundColor = 'var(--primary-5)', color = 
           fontSize,
           fontWeight: 700,
           height: width,
+          maxHeight: width,
+          maxWidth: width,
           width,
         }}
       />
@@ -76,7 +80,11 @@ export function UserAvatarOther({ backgroundColor = 'var(--primary-5)', color = 
       alt={`${user.vorname} ${user.nachname}`}
       height={height}
       src={user.avatar}
-      style={{ borderRadius: '200%' }}
+      style={{
+        borderRadius: '200%',
+        maxHeight: width,
+        maxWidth: width,
+      }}
       width={width}
     />
   );

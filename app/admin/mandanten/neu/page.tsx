@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import KundeNeu from '@/app/dashboard/kunden/neu/KundeNeu';
+import MandantNeuAdmin from './MandantNeuAdmin';
 
 export const metadata: Metadata = {
     title: 'Kunden anlegen | ADVACT',
@@ -8,6 +8,6 @@ export const metadata: Metadata = {
 
 export default function Page() {
     return (
-        <KundeNeu />
+        <MandantNeuAdmin />
     );
 }

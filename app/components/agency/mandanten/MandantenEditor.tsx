@@ -1,11 +1,11 @@
 "use client"
 
-import { userCreate, userUpdate } from "@/app/actions/users";
+import { userCreate, usersLoadByRole, userUpdate } from "@/app/actions/users";
 import Button from "@/app/components/buttons/Button";
 import DividerBlock from "@/app/components/DividerBlock";
 import { DatePicker } from "@/app/components/forms/datepicker/DatePicker";
 import { NumberInputLabel, TextAreaLabel, TextInputLabel } from "@/app/components/forms/FormElements";
-import { SelectLabel } from "@/app/components/inputs/Select";
+import { SelectLabel, UserSelectLabel } from "@/app/components/inputs/Select";
 import DashboardContainer from "@/app/components/layout/DashboardContainer";
 import Grid from "@/app/components/layout/Grid";
 import Row from "@/app/components/layout/Row";
@@ -20,6 +20,7 @@ import Column from "../../layout/Column";
 import { IconButton } from "../../buttons/IconButton";
 import { Copy } from "lucide-react";
 import { User } from "@/app/types/Database";
+import { use } from "apexcharts";
 
 interface Props {
     client?: User,
@@ -30,9 +31,18 @@ interface Props {
 export default function MandantenEditor({ client, header, onSave }: Props) {
     const { team, user, userProfile } = useAuth();
 
+    // ROLES
+    const admin = userProfile?.rolle == 'admin';
+
     // IMPORTS
     const op = useRef<OverlayPanel | null>(null);
     const toast = useRef<Toast | null>(null);
+
+    // DATA
+    const [agencies, setAgencies] = useState<User[]>([]);
+
+    // SELECTIONS
+    const [selectedAgent, setSelectedAgent] = useState<User | null>(null);
 
     // STATES
     const [saved, setSaved] = useState<string | number>('');
@@ -82,11 +92,20 @@ export default function MandantenEditor({ client, header, onSave }: Props) {
         setData();
     }, [client])
 
+    useEffect(() => {
+        if (!admin) return;
+        const fetchAgents = async () => {
+            const res = await usersLoadByRole('agency');
+            setAgencies(res);
+        }
+        fetchAgents()
+    }, [admin])
+
     // ACTIONS
     const createClient = async () => {
         setSaving(true);
         const payload = {
-            bearbeiter: userProfile?.id,
+            bearbeiter: selectedAgent ? selectedAgent.id : userProfile?.id,
             beruf,
             berufsstatus,
             email,
@@ -129,10 +148,11 @@ export default function MandantenEditor({ client, header, onSave }: Props) {
         }
     }
 
+    // CHECKS
     const required = vorname && nachname;
 
     return (
-        <div className="content-wrapper" style={{ minHeight: '100%', overflowY: 'auto', padding: '16px 16px 200px 16px'}}>
+        <div className="content-wrapper" style={{ minHeight: '100%', overflowY: 'auto', padding: '16px 16px 200px 16px' }}>
             <Dialog draggable={false} header="Neuen Mandanten anlegen" onHide={() => setVisible(false)} style={{ maxWidth: 480 }} visible={visible}>
                 <p>Nach dem Anlegen des Mandanten senden wir eine Einladung an die E-Mail-Adresse.</p>
                 <p>Du kannst den Link auch direkt kopieren und so an deinen Mandanten senden.</p>
@@ -165,6 +185,7 @@ export default function MandantenEditor({ client, header, onSave }: Props) {
                     <TextInputLabel label="Vorname" onChange={setVorname} value={vorname} />
                     <TextInputLabel label="Nachname" onChange={setNachname} value={nachname} />
                     <DatePicker label="Geburtsdatum" onChange={setGeburtsdatum} value={geburtsdatum} />
+                    {admin && <UserSelectLabel label="Agenturist" onChange={setSelectedAgent} options={agencies} value={selectedAgent} />}
                     {!client && <TextInputLabel label="Kundennummer (optional)" onChange={setKundennummer} value={kundennummer} />}
                 </Grid>
             </DashboardContainer>
@@ -190,6 +211,7 @@ export default function MandantenEditor({ client, header, onSave }: Props) {
                     <TextInputLabel label="Beruf" onChange={setBeruf} value={beruf} />
                     <SelectLabel label="Familienstand" onChange={setFamilienstand} optionLabel="label" optionValue="value" options={family_options} value={familienstand} />
                     <NumberInputLabel label="Anzahl Kinder" onNumberChange={setKinder} numberValue={kinder} />
+                    <TextInputLabel label="IBAN" onChange={setIban} value={iban} />
                     <TextInputLabel label="Steuer-ID" onChange={setSteuerId} value={steuerId} />
                 </Grid>
             </DashboardContainer>

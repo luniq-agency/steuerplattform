@@ -5,7 +5,7 @@ import { Toast } from "primereact/toast";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
 
-export default function KundeNeu() {
+export default function MandantNeuAdmin() {
     const router = useRouter();
 
     // IMPORTS
@@ -22,8 +22,6 @@ export default function KundeNeu() {
     }
 
     return (
-        <div className="content-wrapper" style={{ height: '100%', padding: 16 }}>
-            <MandantenEditor header="Neuen Kunden anlegen" onSave={save} />
-        </div>
+        <MandantenEditor header="Neuen Mandanten anlegen" onSave={save} />
     )
 }
