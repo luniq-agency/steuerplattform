@@ -7,7 +7,7 @@ import Image from 'next/image';
 import { useAuth } from '@/app/context/AuthContext';
 import NotificationButton from '../notifications/NotificationButton';
 import { UserAvatar } from '../UserAvatar';
-import { Briefcase, BriefcaseBusiness, Calendar, ChartArea, CheckCheck, File, FileQuestion, Files, Folder, Grid, Grid2X2, LogOut, Receipt, Repeat, Users } from 'lucide-react';
+import { Briefcase, BriefcaseBusiness, Calendar, ChartArea, CheckCheck, File, FileQuestion, Files, Folder, Grid, Grid2X2, LogOut, Receipt, Repeat, Settings, User, Users } from 'lucide-react';
 import Column from '../layout/Column';
 import Row from '../layout/Row';
 import { OverlayPanel } from "primereact/overlaypanel";
@@ -64,6 +64,8 @@ export default function AgencySidebar() {
           <AdminSidebarButton icon={Calendar} label="Kalender" target="/agentur/kalender" />
         </div>
         <div className={styles.sidebarContent}>
+          <AdminSidebarButton icon={User} label="Mein Profil" target="/agentur/profil" />
+          <AdminSidebarButton icon={Settings} label="Einstellungen" target="/agentur/einstellungen" />
           <AdminSidebarButton action={logout} icon={LogOut} label="Abmelden" />
         </div>
       </div>

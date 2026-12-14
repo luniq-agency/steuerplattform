@@ -1,21 +1,18 @@
-import DividerBlock from "@/app/components/DividerBlock";
-import Row from "@/app/components/layout/Row";
-import ProfileEditor from "@/app/components/shared/profil/ProfilEditor";
-import { Metadata } from "next";
+import DividerBlock from '@/app/components/DividerBlock';
+import ProfilSeite from '@/app/components/profil/ProfilSeite';
+import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-    title: 'Profil bearbeiten | ADVACT',
-    description: '',
+  title: 'Mein Profil | ADVACT',
+  description: '',
 };
 
-export default function Page() {
-    return (
-        <div className="content-wrapper" style={{ height: '100%', padding: 16 }}>
-            <Row alignItems="center" justifyContent="space-between">
-                <h1>Mein Profil</h1>
-            </Row>
-            <DividerBlock height={1} />
-            <ProfileEditor />
-        </div>
-    )
+export default function ProfilPage() {
+  return (
+    <div className="page-content">
+      <h1>Mein Profil</h1>
+      <DividerBlock height={2} />
+      <ProfilSeite />
+    </div>
+  );
 }

@@ -1,6 +1,6 @@
 import Dokumente from '@/app/dashboard/dokumente/Dokumente';
 import { Metadata } from 'next';
-import Rechnungen from './Rechnungen';
+import Einnahmen from './Einnahmen';
 
 export const metadata: Metadata = {
     title: 'Rechnungen | ADVACT',
@@ -9,6 +9,6 @@ export const metadata: Metadata = {
 
 export default function DashboardDocumentsPage() {
     return (
-        <Rechnungen />
+        <Einnahmen />
     );
 }

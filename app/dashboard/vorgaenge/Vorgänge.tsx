@@ -39,7 +39,7 @@ export default function Vorgänge() {
     };
 
     fetchDocs();
-  }, [userProfile]);
+  }, [userProfile, id]);
 
   const refreshTickets = async () => {
     if (!userProfile) return;

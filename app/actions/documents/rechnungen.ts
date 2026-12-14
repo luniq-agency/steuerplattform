@@ -10,7 +10,7 @@ export async function fetchInvoiceById(id: string | number): Promise<Rechnung> {
   return data;
 }
 
-export async function fetchInvoicesByTeam(team: string | number): Promise<Rechnung[]> {
+export async function fetchRechnungenByTeam(team: string | number): Promise<Rechnung[]> {
   const supabase = await createClient();
   const { data } = await supabase.from('rechnung').select('*').eq('team', team);
   return data || [];

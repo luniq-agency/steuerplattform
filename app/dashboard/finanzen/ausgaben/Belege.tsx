@@ -10,7 +10,8 @@ import { CircleCheck, Clock, Euro, Plus } from 'lucide-react';
 import Row from '@/app/components/layout/Row';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
-import { Calendar } from 'primereact/calendar';
+import MonthSwitcher from '@/app/components/inputs/month/MonthSwitcher';
+import { kontoLabel } from '@/app/constants/konten';
 import { formatCurrency, formatDate } from '@/app/utils/formats';
 import { Rechnung } from '@/app/types/rechnung/Rechnungen';
 import StatCard from '@/app/components/cards/StatCard';
@@ -52,17 +53,17 @@ export default function Belege() {
   const [belege, setBelege] = useState<Beleg[]>([]);
   const [stats, setStats] = useState<Statistik | null>(null);
 
-  // INIT: Rechnungen laden
+  // INIT: Ausgaben laden (neuLaden erhöht sich nach dem Anlegen einer Ausgabe)
+  const [neuLaden, setNeuLaden] = useState(0);
   useEffect(() => {
     if (!team) return;
     const fetchData = async () => {
-      setLoading(true);
       const res = await fetchBelegeByTeam(team.id);
       setBelege(res);
       setLoading(false);
     };
     fetchData();
-  }, [team]);
+  }, [team, neuLaden]);
 
   // Statistik für gewählten Monat laden
   useEffect(() => {
@@ -81,7 +82,7 @@ export default function Belege() {
       setStatsLoading(false);
     };
     fetchStats();
-  }, [team, monat, supabase]);
+  }, [team, monat, supabase, neuLaden]);
 
   // Tabelle auf den gewählten Monat filtern
   const ausgabenImMonat = useMemo(
@@ -96,6 +97,21 @@ export default function Belege() {
   );
 
   // TEMPLATES
+  const betragTemplate = (rowData: Beleg) => {
+    const r = rowData as Beleg & { waehrung?: string | null; betrag_original?: number | null };
+    const fremd = r.waehrung && r.waehrung !== 'EUR' && r.betrag_original != null;
+    return (
+      <span>
+        {formatCurrency(rowData.betrag_gesamt)}
+        {fremd && (
+          <span className="text-meta">
+            {' '}({new Intl.NumberFormat('de-DE', { style: 'currency', currency: r.waehrung! }).format(Number(r.betrag_original))})
+          </span>
+        )}
+      </span>
+    );
+  };
+
   const statusTemplate = (rowData: Rechnung) => {
     const status = invoice_status.find((i) => i.value == rowData.status);
     if (!status) return <span>–</span>
@@ -115,9 +131,7 @@ export default function Belege() {
         <h1>Belege</h1>
         <Row alignItems="center" gap={8} width="fit-content">
           <SkeletonGrid columns="1fr" count={1} gap={16} height="36px" width="185px" />
-          <Link href="/dashboard/belege/neu">
-            <Button icon={Plus} label="Neuer Beleg" mode="secondary" size="small" />
-          </Link>
+          <Button disabled icon={Plus} label="Neue Ausgabe" mode="secondary" size="small" />
         </Row>
       </Row>
       <DividerBlock height={2} />
@@ -130,18 +144,12 @@ export default function Belege() {
       <Row alignItems="center" justifyContent="space-between">
         <h1>Belege</h1>
         <Row alignItems="center" gap={8} width="fit-content">
-          <Calendar
-            dateFormat="MM yy"
-            locale="de"
-            onChange={(e) => e.value && setMonat(e.value as Date)}
-            value={monat}
-            view="month"
-          />
-          <AusgabenCreator />
+          <MonthSwitcher onChange={setMonat} value={monat} />
+          <AusgabenCreator onCreated={() => setNeuLaden((n) => n + 1)} />
         </Row>
       </Row>
       <DividerBlock height={2} />
-      <Row gap={16} style={{ opacity: statsLoading ? 0.5 : 1 }}>
+      <Row className='mobile-column' gap={16} style={{ opacity: statsLoading ? 0.5 : 1 }} >
         <StatCard
           header={`Alle Ausgaben (${stats?.gesamt_anzahl ?? 0})`}
           icon={Euro}
@@ -165,7 +173,8 @@ export default function Belege() {
       <DataTable onRowClick={(e) => selectInvoice(e.data as Beleg)} value={ausgabenImMonat} emptyMessage="Keine Ausgaben für diesen Monat erfasst.">
         <Column field="rechnungsnummer" header="#" style={{ width: 150 }} />
         <Column field="bezeichnung" header="Beschreibung" />
-        <Column body={(rowData: Beleg) => formatCurrency(rowData.betrag_gesamt)} header="Betrag" />
+        <Column body={(rowData: Beleg) => <span className="text-meta">{kontoLabel((rowData as Beleg & { konto?: string | null }).konto) || '–'}</span>} header="Kategorie" />
+        <Column body={betragTemplate} header="Betrag" />
         <Column body={(rowData: Beleg) => formatDate(rowData.datum)} header="Datum" />
         <Column body={statusTemplate} header="Status" />
       </DataTable>

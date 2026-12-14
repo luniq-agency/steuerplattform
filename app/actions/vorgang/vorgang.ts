@@ -6,19 +6,31 @@ import { createClient } from '@/app/utils/supabase/server';
 // CREATE
 export async function putVorgang(payload: Partial<Vorgang>): Promise<Vorgang> {
   const supabase = await createClient();
-  const { data } = await supabase.from('vorgang').insert(payload).select().single();
+  const { data, error } = await supabase.from('vorgang').insert(payload).select().single();
+  if (error || !data) {
+    console.error('putVorgang:', error);
+    throw new Error(error?.message ?? 'Eintrag konnte nicht gespeichert werden.');
+  }
   return data;
 }
 
 export async function putVorgangAufgabe(payload: Partial<Vorgangaufgabe>): Promise<Vorgangaufgabe> {
   const supabase = await createClient();
-  const { data } = await supabase.from('vorgang_aufgabe').insert(payload).select().single();
+  const { data, error } = await supabase.from('vorgang_aufgabe').insert(payload).select().single();
+  if (error || !data) {
+    console.error('putVorgangAufgabe:', error);
+    throw new Error(error?.message ?? 'Eintrag konnte nicht gespeichert werden.');
+  }
   return data;
 }
 
 export async function putVorgangUpdate(payload: Partial<Vorgangupdate>): Promise<Vorgangupdate> {
   const supabase = await createClient();
-  const { data } = await supabase.from('vorgang_update').insert(payload).select().single();
+  const { data, error } = await supabase.from('vorgang_update').insert(payload).select().single();
+  if (error || !data) {
+    console.error('putVorgangUpdate:', error);
+    throw new Error(error?.message ?? 'Eintrag konnte nicht gespeichert werden.');
+  }
   return data;
 }
 

@@ -38,12 +38,6 @@ export default function ClientTable({ bearbeiter, clients, search }: Props) {
     return () => window.removeEventListener('resize', check);
   }, []);
 
-  useEffect(() => {
-    if (search !== undefined) {
-      setFilters((prev) => ({ ...prev, global: { ...prev.global, value: search } }));
-      setGlobalFilterValue(search);
-    }
-  }, [search]);
 
   //
   const [agents, setAgents] = useState<User[]>([]);
@@ -66,6 +60,14 @@ export default function ClientTable({ bearbeiter, clients, search }: Props) {
   });
 
   const [globalFilterValue, setGlobalFilterValue] = useState('');
+
+  // Suchbegriff von außen übernehmen
+  useEffect(() => {
+    if (search !== undefined) {
+      setFilters((prev) => ({ ...prev, global: { ...prev.global, value: search } }));
+      setGlobalFilterValue(search);
+    }
+  }, [search]);
   const isAdmin = userProfile?.rolle === 'admin';
 
   //SELECTION

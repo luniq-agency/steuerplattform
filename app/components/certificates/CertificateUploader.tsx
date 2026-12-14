@@ -41,7 +41,7 @@ export default function CertificateUploader({ onUpload, user }: Props) {
       await certificateCreate(file, String(user.id), payload, year);
       setSubmitting(false);
       setFile(null);
-      onUpload && onUpload();
+      onUpload?.();
     } catch (err) {
       console.error(err);
       toast.current?.show({

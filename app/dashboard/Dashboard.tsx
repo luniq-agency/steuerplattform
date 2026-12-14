@@ -5,34 +5,32 @@ import DividerBlock from '@/app/components/DividerBlock';
 import LinkBlock from '@/app/components/cards/LinkBlock';
 import { useAuth } from '@/app/context/AuthContext';
 import Loader from '@/app/components/Loader';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Grid from '../components/layout/Grid';
 import StatCard from '../components/cards/StatCard';
-import { Euro, Plus } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Euro, Plus } from 'lucide-react';
 import Row from '../components/layout/Row';
 import DashboardContainer from '../components/layout/DashboardContainer';
 import Button from '../components/buttons/Button';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
-import { formatCurrency, monatKey } from '../utils/formats';
-import { fetchRechnungStatistik } from '../actions/stats/rechnungen';
-import { Statistik } from '../types/stats';
-import { AusgabeStatistik, fetchAusgabeStatistik } from '../actions/stats/ausgaben';
+import { fetchBelegeByTeam } from '../actions/documents/belege';
+import { Beleg } from '../utils/belege/types';
+import { finanzKennzahlen } from '../utils/finanzen/uebersicht';
 import { Vorgang } from '../types/vorgang';
 import { fetchVorgaengeByClient } from '../actions/vorgang/vorgang';
 import { useRouter } from 'next/navigation';
+import { fetchRechnungenByTeam } from '../actions/documents/rechnungen';
+import { Rechnung } from '../types/rechnung/Rechnungen';
 
 export default function Dashboard() {
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const { loading, team, user, userProfile } = useAuth();
   const router = useRouter();
 
-  // STATES
-  const [statsLoading, setStatsLoading] = useState(false);
-
   // DATA
-  const [ausgaben, setAusgaben] = useState<AusgabeStatistik | null>(null);
-  const [stats, setStats] = useState<Statistik | null>(null);
+  const [ausgaben, setAusgaben] = useState<Beleg[]>([]);
+  const [rechnungen, setRechnungen] = useState<Rechnung[]>([]);
   const [tickets, setTickets] = useState<Vorgang[]>([]);
 
   useEffect(() => {
@@ -65,23 +63,24 @@ export default function Dashboard() {
     if (!team || !userProfile) return;
 
     const load = async () => {
-      setStatsLoading(true);
-      const monat = monatKey(new Date());
-      const [rechnungen, ausgaben, vorgänge] = await Promise.all([
-        fetchRechnungStatistik(team.id, monat),
-        fetchAusgabeStatistik(team.id, monat),
+      const [rechnungRes, ausgabeRes, vorgaenge] = await Promise.all([
+        fetchRechnungenByTeam(team.id),
+        fetchBelegeByTeam(team.id),
         fetchVorgaengeByClient(userProfile.id),
       ]);
-      setStats(rechnungen);
-      setAusgaben(ausgaben);
-      setTickets(vorgänge);
-      setStatsLoading(false);
+      setRechnungen(rechnungRes ?? []);
+      setAusgaben(ausgabeRes ?? []);
+      setTickets(vorgaenge ?? []);
     };
     load();
-  }, [team]);
+  }, [team, userProfile]);
 
-  // CALCULATIONS
-  const raw = (stats?.gesamt_summe || 0) - (ausgaben?.gesamt_summe || 0);
+  // CALCULATIONS – nur der laufende Monat
+  const kennzahlen = useMemo(
+    () => finanzKennzahlen(rechnungen, ausgaben, 'monat', new Date()),
+    [rechnungen, ausgaben]
+  );
+  const monatName = new Date().toLocaleDateString('de-DE', { month: 'long' });
 
   if (!user || !userProfile) return null;
 
@@ -93,22 +92,25 @@ export default function Dashboard() {
       <DividerBlock height={1} />
       <Grid columns={3} gap={16}>
         <StatCard
-          header={`Einnahmen (${stats?.bezahlt_anzahl ?? 0})`}
-          icon={Euro}
+          disclaimer={`${monatName}, netto`}
+          header={`Einnahmen (${kennzahlen.einnahmenAnzahl})`}
+          icon={ArrowDownLeft}
           mode="currency"
-          value={stats?.bezahlt_summe ?? 0}
+          value={kennzahlen.einnahmen}
         />
         <StatCard
-          header={`Ausgaben (${ausgaben?.gesamt_anzahl ?? 0})`}
-          icon={Euro}
+          disclaimer={`${monatName}, netto`}
+          header={`Ausgaben (${kennzahlen.ausgabenAnzahl})`}
+          icon={ArrowUpRight}
           mode="currency"
-          value={ausgaben?.gesamt_summe ?? 0}
+          value={kennzahlen.ausgaben}
         />
         <StatCard
-          header={`Umsatz (vor Steuern)`}
+          disclaimer={`${monatName}, Einnahmen − Ausgaben`}
+          header="Umsatz (vor Steuern)"
           icon={Euro}
           mode="currency"
-          value={raw ?? 0}
+          value={kennzahlen.umsatz}
         />
       </Grid>
       <DividerBlock height={1} />

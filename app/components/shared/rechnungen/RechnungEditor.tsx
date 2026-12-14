@@ -98,6 +98,17 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
     const [type, setType] = useState('rechnung');
     const [ust, setUst] = useState('');
 
+    // SELECTIONS
+    const [kundenProfil, setKundenProfil] = useState<Kunde | null>(null);
+    const [selectedKunde, setSelectedKunde] = useState<number | null>(null);
+    const [selectedUser, setSelectedUser] = useState<number | null>(mandant?.id ?? null);
+
+    // STATES
+    const [preiseInklusive, setPreiseInklusive] = useState(rechnung?.preise_inklusive ?? false);
+    const [previewing, setPreviewing] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [visible, setVisible] = useState(false);
+
     // INIT
     useEffect(() => {
         if (!rechnung) return;
@@ -131,16 +142,6 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
         setData();
     }, [rechnung]);
 
-    // SELECTIONS
-    const [kundenProfil, setKundenProfil] = useState<Kunde | null>(null);
-    const [selectedKunde, setSelectedKunde] = useState<number | null>(null);
-    const [selectedUser, setSelectedUser] = useState<number | null>(mandant?.id ?? null);
-
-    // STATES
-    const [preiseInklusive, setPreiseInklusive] = useState(rechnung?.preise_inklusive ?? false);
-    const [previewing, setPreviewing] = useState(false);
-    const [saving, setSaving] = useState(false);
-    const [visible, setVisible] = useState(false);
 
     useEffect(() => {
         if (admin || !team?.id) return;
@@ -314,8 +315,16 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
             strasse
         }
         try {
-            selectedKunde ? await updateKunde(payload, selectedKunde) : await createKunde(payload);
-            selectedUser ? await userUpdate(userPayload, selectedUser) : await userCreate(userPayload);
+            // Admin: Mandant (user) aktualisieren, sonst: Firmenkunde (kunde) des Teams
+            if (adminMode) {
+                if (!selectedUser) return;
+                await userUpdate(userPayload, selectedUser);
+            } else if (selectedKunde) {
+                await updateKunde(payload, selectedKunde);
+            } else {
+                const neu = await createKunde({ ...payload, team: team?.id });
+                if (neu?.id) setSelectedKunde(Number(neu.id));
+            }
             toast.current?.show({
                 severity: 'success',
                 summary: 'Kunde gespeichert',

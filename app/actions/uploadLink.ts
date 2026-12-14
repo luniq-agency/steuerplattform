@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { createClient } from '@/app/utils/supabase/server';
 import { supabaseAdmin } from '@/app/utils/supabase/admin';
 import { sendHtmlEmail, templateUploadCode, templateUploadLink } from '@/app/utils/mail';
+import { benachrichtigungMailen } from '@/app/utils/benachrichtigungMail';
 import {
   CODE_GUELTIG_MIN,
   ERLAUBTE_TYPEN,
@@ -376,14 +377,18 @@ export async function uploadAbschliessen(
 
   // Bearbeiter informieren
   if (mandant?.bearbeiter) {
+    const titel = vorgangTitel ? `Neue Dokumente: ${vorgangTitel}` : 'Neue Dokumente über Upload-Link';
+    const text = `${mandantName} hat ${anzahlText} hochgeladen${vorgangTitel ? ` (Vorgang „${vorgangTitel}“)` : ''}.`;
     await supabaseAdmin.from('benachrichtigung').insert({
       user: mandant.bearbeiter,
       gelesen: false,
-      title: vorgangTitel ? `Neue Dokumente: ${vorgangTitel}` : 'Neue Dokumente über Upload-Link',
-      message: `${mandantName} hat ${anzahlText} hochgeladen${vorgangTitel ? ` (Vorgang „${vorgangTitel}“)` : ''}.`,
+      title: titel,
+      message: text,
       ref: String(link.vorgang ?? link.mandant),
       type: link.vorgang ? 'vorgang' : 'dokument',
     });
+    // Hochgeladene Dokumente fallen unter "Neue Dokumente", auch wenn sie an einem Vorgang hängen
+    await benachrichtigungMailen(mandant.bearbeiter, 'dokument', titel, text);
   }
 
   return { anzahl: neueIds.length };

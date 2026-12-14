@@ -379,7 +379,7 @@ h4 {
 }
 
 h1 {
-  font-size: 1.25rem;
+  font-size: 1.5rem;
 }
 
 .h1-fancy {
@@ -454,8 +454,9 @@ label {
 
 .loader-wrapper {
   align-items: center;
-  background-color: var(--primary);
-  color: white;
+  backdrop-filter: blur(25px);
+  background: var(--background);
+  color: var(--foreground);
   display: flex;
   flex-direction: column;
   font-size: 32px;
@@ -951,7 +952,7 @@ textarea {
 
   .mobile-column {
     display: flex;
-    flex-direction: column;
+    flex-direction: column !important;
   }
 
   .mobile-hidden {

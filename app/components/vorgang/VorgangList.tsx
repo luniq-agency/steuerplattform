@@ -4,13 +4,16 @@ import { Vorgang } from "@/app/types/vorgang";
 import styles from "./Vorgang.module.css";
 import { UserAvatarOther } from "../UserAvatar";
 import { User } from "@/app/types/Database";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import DividerBlock from "../DividerBlock";
 import { InputText } from "primereact/inputtext";
 import StatusTag from "../status/StatusTag";
 import { vorgang_status } from "@/app/constants/status/vorgaenge";
 import Row from "../layout/Row";
-import { Plus } from "lucide-react";
+import { ListFilter, Plus } from "lucide-react";
+import { OverlayPanel } from "primereact/overlaypanel";
+import CheckBox from "../inputs/checkbox/CheckBox";
+import Column from "../layout/Column";
 import { IconButton } from "../buttons/IconButton";
 
 interface Props {
@@ -39,6 +42,19 @@ const einzeilig: React.CSSProperties = {
 export default function VorgangList({ onNew, onSelect, users, vorgaenge }: Props) {
     const [selectedVorgang, setSelectedVorgang] = useState<Vorgang | null>(null);
     const [search, setSearch] = useState('');
+    // Leere Auswahl = alle Status anzeigen
+    const [statusFilter, setStatusFilter] = useState<string[]>([]);
+    const filterOp = useRef<OverlayPanel | null>(null);
+
+    const statusUmschalten = (wert: string, an: boolean) =>
+        setStatusFilter((prev) => (an ? [...prev, wert] : prev.filter((x) => x !== wert)));
+
+    // Anzahl je Status für die Anzeige im Filter
+    const anzahl = useMemo(() => {
+        const m = new Map<string, number>();
+        vorgaenge.forEach((v) => m.set(String(v.status), (m.get(String(v.status)) ?? 0) + 1));
+        return m;
+    }, [vorgaenge]);
 
     const userMap = useMemo(() => new Map(users.map((u) => [Number(u.id), u])), [users]);
 
@@ -46,18 +62,22 @@ export default function VorgangList({ onNew, onSelect, users, vorgaenge }: Props
     const liste = useMemo(() => {
         const begriffe = normalisieren(search.trim()).split(/\s+/).filter(Boolean);
 
+        const nachStatus = statusFilter.length
+            ? vorgaenge.filter((v) => statusFilter.includes(String(v.status)))
+            : vorgaenge;
+
         const gefiltert = begriffe.length
-            ? vorgaenge.filter((v) => {
+            ? nachStatus.filter((v) => {
                 const u = userMap.get(Number(v.user));
                 const text = normalisieren(
                     [v.titel, v.beschreibung, u?.vorname, u?.nachname, u?.email].filter(Boolean).join(' ')
                 );
                 return begriffe.every((b) => text.includes(b));
             })
-            : vorgaenge;
+            : nachStatus;
 
         return [...gefiltert].sort((a, b) => zeit(b) - zeit(a));
-    }, [vorgaenge, search, userMap]);
+    }, [vorgaenge, search, statusFilter, userMap]);
 
     // ACTIONS
     const select = (v: Vorgang) => {
@@ -126,8 +146,61 @@ export default function VorgangList({ onNew, onSelect, users, vorgaenge }: Props
             >
                 <Row alignItems="center" justifyContent="space-between">
                     <h1>Vorgänge</h1>
-                    <IconButton icon={Plus} onClick={onNew} />
+                    <Row alignItems="center" gap={4}>
+                        <div style={{ position: 'relative' }}>
+                            <IconButton
+                                bg={statusFilter.length ? 'color-mix(in srgb, var(--primary) 15%, transparent)' : undefined}
+                                color={statusFilter.length ? 'var(--primary)' : undefined}
+                                icon={ListFilter}
+                                onClick={(e) => filterOp.current?.toggle(e)}
+                            />
+                            {statusFilter.length > 0 && (
+                                <span
+                                    style={{
+                                        background: 'var(--primary)',
+                                        borderRadius: 100,
+                                        color: 'var(--primary-contrast, #fff)',
+                                        fontSize: 9,
+                                        fontWeight: 700,
+                                        lineHeight: '14px',
+                                        minWidth: 14,
+                                        pointerEvents: 'none',
+                                        position: 'absolute',
+                                        right: -4,
+                                        textAlign: 'center',
+                                        top: -4,
+                                    }}
+                                >
+                                    {statusFilter.length}
+                                </span>
+                            )}
+                        </div>
+                        <IconButton icon={Plus} onClick={onNew} />
+                    </Row>
                 </Row>
+                <OverlayPanel ref={filterOp}>
+                    <Column gap={12}>
+                        <span style={{ fontSize: 12, fontWeight: 700 }}>Nach Status filtern</span>
+                        {vorgang_status.map((st) => (
+                            <Row alignItems="center" gap={16} justifyContent="space-between" key={st.value}>
+                                <CheckBox
+                                    checked={statusFilter.includes(st.value)}
+                                    label={st.label}
+                                    onCheck={(an) => statusUmschalten(st.value, an)}
+                                />
+                                <span className="text-meta">{anzahl.get(st.value) ?? 0}</span>
+                            </Row>
+                        ))}
+                        {statusFilter.length > 0 && (
+                            <span
+                                onClick={() => setStatusFilter([])}
+                                style={{ color: 'var(--primary)', cursor: 'pointer', fontSize: 12 }}
+                            >
+                                Filter zurücksetzen
+                            </span>
+                        )}
+                    </Column>
+                </OverlayPanel>
                 <InputText
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Titel, Beschreibung oder Mandant"
@@ -143,7 +216,7 @@ export default function VorgangList({ onNew, onSelect, users, vorgaenge }: Props
                     liste.map((v) => <div key={v.id}>{itemTemplate(v)}</div>)
                 ) : (
                     <p className="text-meta" style={{ padding: 16 }}>
-                        {search ? 'Keine Vorgänge gefunden.' : 'Noch keine Vorgänge.'}
+                        {search || statusFilter.length ? 'Keine Vorgänge gefunden.' : 'Noch keine Vorgänge.'}
                     </p>
                 )}
             </div>

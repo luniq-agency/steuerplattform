@@ -52,7 +52,9 @@ export function UserAvatar({ backgroundColor, color, collapsed, fontSize, height
 }
 
 export function UserAvatarOther({ backgroundColor = 'var(--primary-5)', color = 'var(--primary)', fontSize, height, user, width = 32 }: Props) {
-  const label = user?.vorname && user.nachname ? `${user?.vorname}${user?.nachname}` : '';
+  const firstName = user?.vorname ? user?.vorname.slice(0,1).toUpperCase() : user?.email.slice(0,2).toUpperCase();
+  const lastName = user?.nachname ? user?.nachname.slice(0,1).toUpperCase() : '';
+  const label = `${firstName}${lastName}`;
 
   if (!user) return <Avatar label="?" shape="circle" />;
 

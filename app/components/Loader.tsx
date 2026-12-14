@@ -9,9 +9,9 @@ interface Props {
 export default function Loader({ text }: Props) {
   return (
     <div className="loader-wrapper">
-      <Image alt="ADVACT Logo" height={30} src="/conek-logo-weiss.svg" width={150} />
+      <img alt="ADVACT Logo" className="logo-sidebar" height={20} loading="eager" src="/advact-logo-black.png" width={100} />
       <DividerBlock height={1} />
-      {text && <span style={{ color: 'black' }}>{text}</span>}
+      {text && <span style={{ color: 'var(--foreground)', fontSize: 16 }}>{text}</span>}
       <ProgressSpinner strokeWidth="4" />
     </div>
   );

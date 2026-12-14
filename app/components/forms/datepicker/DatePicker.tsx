@@ -22,10 +22,11 @@ export function DatePicker({ label, onChange, value }: Props) {
   const [inputValue, setInputValue] = useState(() => anzeigen(alsDatum(value)));
 
   // Wert von außen übernehmen (z. B. nach dem Laden einer Rechnung)
+  const aussenText = anzeigen(alsDatum(value));
   useEffect(() => {
-    const neu = anzeigen(alsDatum(value));
+    const neu = aussenText;
     setInputValue((aktuell) => (aktuell.length === 10 || aktuell === '' ? neu : aktuell));
-  }, [value instanceof Date ? value.getTime() : value]);
+  }, [aussenText]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let val = e.target.value.replace(/\D/g, '').slice(0, 8); // nur Ziffern, max. TTMMJJJJ

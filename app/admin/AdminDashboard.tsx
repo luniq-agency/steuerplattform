@@ -68,7 +68,7 @@ export default function AdminDashboard() {
           target="/admin/vorgaenge"
           targetLabel="Alle ansehen"
         >
-          <VorgangTable role="admin" users={clients} vorgaenge={tasks} />
+          <VorgangTable limit={12} mode="short" role="admin" users={clients} vorgaenge={tasks} />
         </DashboardContainer>
         <DashboardContainer
           header="Letzte Anmeldungen"

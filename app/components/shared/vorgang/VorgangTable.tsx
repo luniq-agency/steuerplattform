@@ -3,7 +3,7 @@ import { Vorgang } from "@/app/types/vorgang"
 import { Column } from "primereact/column";
 import { DataTable } from "primereact/datatable";
 import Row from "../../layout/Row";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { formatDate } from "@/app/utils/formats";
 import DividerBlock from "../../DividerBlock";
 import Button from "../../buttons/Button";
@@ -36,10 +36,10 @@ export default function VorgangTable({ header = 'Kunde', users, tasks }: Props) 
         setStatusFilter('');
     };
 
-    const userName = (id: Vorgang['created_by']) => {
+    const userName = useCallback((id: Vorgang['created_by']) => {
         const u = users.find((u) => u.id === id);
         return u ? `${u.vorname ?? ''} ${u.nachname ?? ''}`.trim() : '';
-    };
+    }, [users]);
 
     const filteredTasks = useMemo(() => {
         const begriff = search.trim().toLowerCase();
@@ -52,7 +52,7 @@ export default function VorgangTable({ header = 'Kunde', users, tasks }: Props) 
                 .filter(Boolean)
                 .some((feld) => String(feld).toLowerCase().includes(begriff));
         });
-    }, [tasks, users, search, statusFilter]);
+    }, [tasks, userName, search, statusFilter]);
 
     // TEMPLATES
     const clientTemplate = (rowData: Vorgang) => {

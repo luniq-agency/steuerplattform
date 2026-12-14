@@ -20,7 +20,6 @@ import Column from "../../layout/Column";
 import { IconButton } from "../../buttons/IconButton";
 import { Copy } from "lucide-react";
 import { User } from "@/app/types/Database";
-import { use } from "apexcharts";
 
 interface Props {
     client?: User,
@@ -46,6 +45,7 @@ export default function MandantenEditor({ client, header, onSave }: Props) {
 
     // STATES
     const [saved, setSaved] = useState<string | number>('');
+    const [einladungToken, setEinladungToken] = useState('');
     const [saving, setSaving] = useState(false);
     const [visible, setVisible] = useState(false);
 
@@ -132,8 +132,16 @@ export default function MandantenEditor({ client, header, onSave }: Props) {
                 await userUpdate(payload, Number(isSaved));
                 onSave();
             } else {
-                const res = await userCreate(payload);
+                // Einladungscode für /konto-erstellen/[id]?code=…
+                const bytes = crypto.getRandomValues(new Uint8Array(32));
+                const token = btoa(String.fromCharCode(...bytes))
+                    .replace(/\+/g, '-')
+                    .replace(/\//g, '_')
+                    .replace(/=+$/, '');
+                const res = await userCreate({ ...payload, einladung_token: token });
                 setSaved(res.id);
+                setEinladungToken(token);
+                setVisible(true);
                 onSave();
             }
         } catch (err) {
@@ -148,11 +156,28 @@ export default function MandantenEditor({ client, header, onSave }: Props) {
         }
     }
 
+    // EINLADUNG
+    const einladungsLink =
+        saved && einladungToken && typeof window !== 'undefined'
+            ? `${window.location.origin}/konto-erstellen/${saved}?code=${einladungToken}`
+            : '';
+
+    const linkKopieren = async () => {
+        if (!einladungsLink) return;
+        try {
+            await navigator.clipboard.writeText(einladungsLink);
+            toast.current?.show({ severity: 'success', summary: 'Link kopiert', life: 3000 });
+        } catch {
+            toast.current?.show({ severity: 'error', summary: 'Kopieren fehlgeschlagen', detail: einladungsLink, life: 8000 });
+        }
+    };
+
     // CHECKS
     const required = vorname && nachname;
 
     return (
         <div className="content-wrapper" style={{ minHeight: '100%', overflowY: 'auto', padding: '16px 16px 200px 16px' }}>
+            <Toast ref={toast} />
             <Dialog draggable={false} header="Neuen Mandanten anlegen" onHide={() => setVisible(false)} style={{ maxWidth: 480 }} visible={visible}>
                 <p>Nach dem Anlegen des Mandanten senden wir eine Einladung an die E-Mail-Adresse.</p>
                 <p>Du kannst den Link auch direkt kopieren und so an deinen Mandanten senden.</p>
@@ -162,7 +187,8 @@ export default function MandantenEditor({ client, header, onSave }: Props) {
                     <label>Einladungslink</label>
                     <div className="input">
                         <Row alignItems="center" gap={16}>
-                            <span style={{ fontSize: 14 }}>https://app.advact.de/beitreten/{saved}</span><IconButton icon={Copy} />
+                            <span style={{ fontSize: 14, overflowWrap: 'anywhere' }}>{einladungsLink}</span>
+                            <IconButton icon={Copy} onClick={linkKopieren} />
                         </Row>
                     </div>
                 </Column>

@@ -9,7 +9,7 @@ import { Accordion, AccordionTab } from 'primereact/accordion';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Home from '@/app/page';
-import { BriefcaseBusiness, CalendarCheck, CalendarClock, ChartBar, Cog, Crown, File, Grid3X3, HomeIcon, List, ListCheck, LogOut, Network, Receipt, SubscriptIcon, Users } from 'lucide-react';
+import { BriefcaseBusiness, CalendarCheck, CalendarClock, ChartBar, Cog, Crown, File, Grid3X3, HomeIcon, List, ListCheck, LogOut, Network, Receipt, SubscriptIcon, User as UserIcon, Users } from 'lucide-react';
 import Row from '../layout/Row';
 import ThemeToggle from '../theme/ThemeToggle';
 import SidebarLabel from './SidebarLabel';
@@ -67,6 +67,8 @@ export default function AdminSidebar() {
           <SidebarLabel label="Steuerberater" />
         </div>
         <div className={styles.sidebarContent}>
+          <AdminSidebarButton icon={UserIcon} label="Mein Profil" target="/admin/profil" />
+          <AdminSidebarButton icon={Cog} label="Einstellungen" target="/admin/einstellungen" />
           <AdminSidebarButton
             action={logout}
 

@@ -9,6 +9,7 @@ import { TriangleAlert } from "lucide-react";
 import Row from "../layout/Row";
 
 interface Props {
+    limit?: number;
     mode?: 'short' | 'detailed';
     role?: string;
     users: User[];
@@ -25,14 +26,16 @@ const formatDeadline = (date: Date) => {
             month: 'short',
             ...(sameYear ? {} : { year: 'numeric' }),
         })
-        .replace('.', '. ')         
-        .replace(/\.\s*$/, '')      
+        .replace('.', '. ')
+        .replace(/\.\s*$/, '')
         .replace(/\s+/g, ' ')
-        .trim();      
+        .trim();
 };
 
-export default function VorgangTable({ mode = 'detailed', role = 'agentur', users, vorgaenge }: Props) {
+export default function VorgangTable({ limit, mode = 'detailed', role = 'agentur', users, vorgaenge }: Props) {
     const router = useRouter();
+
+    const list = limit ? vorgaenge.slice(0, limit) : vorgaenge;
 
     // TEMPLATES
     const deadlineTemplate = (rowData: Vorgang) => {
@@ -56,24 +59,21 @@ export default function VorgangTable({ mode = 'detailed', role = 'agentur', user
         );
     };
 
-    const nameTemplate = (rowData: Vorgang) => {
-        const user = users.find((u) => u.id == rowData.user);
-        if (!user) return <span>–</span>;
-        return <span>{user.nachname}, {user.vorname}</span>
-    }
-
     const statusTemplate = (rowData: Vorgang) => {
         const status = ticket_status.find((t) => t.value == rowData.status);
         if (!status) return null;
         return <Tag label={status.label} />;
     };
 
+    const titleTemplate = (rowData: Vorgang) => {
+        return <span style={{ textOverflow: 'ellipsis' }}>{rowData.titel || ''}</span>
+    }
+
     const userTemplate = (rowData: Vorgang) => {
         const user = users.find((u) => u.id == rowData.user);
         if (!user) return <span>–</span>;
-        const missing = !user.setup_complete;
-        return (<Row alignItems="center" gap={4}>{missing && <TriangleAlert color="red" size={14} />} <span>{rowData.titel} </span></Row>);
-    };
+        return <span style={{ textOverflow: 'ellipsis' }}>{user.nachname}, {user.vorname}</span>;
+    }
 
     const deadlineColumn = (
         <Column
@@ -83,6 +83,7 @@ export default function VorgangTable({ mode = 'detailed', role = 'agentur', user
             sortable
             align="right"
             alignHeader="right"
+            style={{ width: 160 }}
         />
     );
 
@@ -93,17 +94,17 @@ export default function VorgangTable({ mode = 'detailed', role = 'agentur', user
 
     if (mode === 'short') return (
         <DataTable onRowClick={(v) => select(v.data as Vorgang)} rows={10} value={vorgaenge}>
-            <Column field="titel" header="Vorgang" style={{ width: "40%" }} />
-            <Column body={userTemplate} header="Mandant" />
+            <Column body={titleTemplate} header="Vorgang" style={{ width: "20%" }} />
+            <Column body={userTemplate} header="Mandant" style={{ width: "30%" }} />
             {deadlineColumn}
         </DataTable>
     );
 
     return (
-        <DataTable onRowClick={(v) => select(v.data as Vorgang)} value={vorgaenge}>
-            <Column body={nameTemplate} header="Vorgang" style={{ width: "40%" }} />
+        <DataTable onRowClick={(v) => select(v.data as Vorgang)} value={list}>
+            <Column body={titleTemplate} header="Vorgang" style={{ width: "20%" }} />
             <Column body={userTemplate} header="Mandant" />
-            <Column body={statusTemplate} field="status" header="Status" />
+            <Column body={statusTemplate} field="status" header="Status" style={{ width: 80 }} />
             {deadlineColumn}
         </DataTable>
     );

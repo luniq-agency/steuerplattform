@@ -27,7 +27,7 @@ export default function Topbar() {
                     label="Mein Profil"
                     onClick={() => {
                         op.current?.hide();
-                        router.push("/profil");
+                        router.push("/admin/profil");
                     }}
                 />
                 <ContextButton

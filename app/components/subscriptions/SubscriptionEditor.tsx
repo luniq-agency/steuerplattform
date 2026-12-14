@@ -86,22 +86,26 @@ export default function SubscriptionEditor({ abo, header = 'Neues Abonnement' }:
   // INPUTS: Posten
   const [positions, setPositions] = useState<TempPosten[]>(abo?.positionen ?? []);
 
+  const aboId = abo?.id;
+
   // INIT
   useEffect(() => {
     usersLoadByRole('client').then(setMandanten);
     subscriptionsLoad().then(setVorlagen).catch(() => setVorlagen([]));
-    if (abo) fetchAboRechnungen(abo.id).then(setRechnungen);
-  }, [abo?.id]);
+    if (aboId) fetchAboRechnungen(aboId).then(setRechnungen);
+  }, [aboId]);
 
   // Empfängerdaten aus dem gewählten Mandanten übernehmen
   const mandant = mandanten.find((m) => m.id === selectedMandant) ?? null;
   useEffect(() => {
     if (!mandant) return;
+    /* Empfängerdaten nur beim Wechsel des Mandanten übernehmen, nicht bei jedem Render */
     setEmail(mandant.email ?? '');
     setStrasse(mandant.strasse ?? '');
     setHausnummer(mandant.hausnummer ?? '');
     setPlz(mandant.plz ?? '');
     setOrt(mandant.ort ?? '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mandant?.id]);
 
   const mandantenOptionen = mandanten

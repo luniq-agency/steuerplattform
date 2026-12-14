@@ -45,7 +45,7 @@ export default function TicketPageClient({ ticket }: Props) {
       setUsers(userRes);
     };
     fetchEntries();
-  }, [ticket]);
+  }, [ticket, userProfile]);
 
   // ACTIONS
   const handleSubmit = (e: React.FormEvent) => {

@@ -71,7 +71,7 @@ export default function AgenturVorgangNeu({ vorauswahl = null }: Props) {
     if (!vorauswahl || selectedUser || !mandanten.length) return;
     const treffer = mandanten.find((m) => m.id === vorauswahl);
     if (treffer) setSelectedUser(treffer);
-  }, [vorauswahl, mandanten]);
+  }, [vorauswahl, mandanten, selectedUser]);
 
   // Dokumente und Ordner des aktuellen Besitzers laden
   useEffect(() => {

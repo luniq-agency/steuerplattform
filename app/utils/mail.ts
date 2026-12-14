@@ -76,3 +76,10 @@ export const templateZahlungserinnerung = (
   <p>Über den folgenden Link kannst du die Rechnung ansehen und direkt bezahlen:</p>
   ${button('Rechnung bezahlen', url)}
   <p style="font-size: 13px; color: #9aa5b1;">Falls du bereits bezahlt hast, betrachte diese E-Mail bitte als gegenstandslos.</p>`;
+
+export const templateBenachrichtigung = (vorname: string, titel: string, text: string, url: string) => `
+  <h2 style="margin-top: 0;">Hallo ${esc(vorname)},</h2>
+  <p><strong>${esc(titel)}</strong></p>
+  <p>${esc(text)}</p>
+  ${button('In ADVACT öffnen', url)}
+  <p style="font-size: 13px; color: #9aa5b1;">Du bekommst diese E-Mail, weil du E-Mail-Benachrichtigungen aktiviert hast. Unter „Einstellungen“ in ADVACT kannst du sie anpassen.</p>`;

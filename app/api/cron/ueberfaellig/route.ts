@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/app/utils/supabase/admin';
 import { stripe } from '@/app/utils/stripe/helpers';
 import { sendHtmlEmail, templateZahlungserinnerung } from '@/app/utils/mail';
+import { emailErlaubt } from '@/app/utils/einstellungen/email';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -59,10 +60,12 @@ export async function GET(req: Request) {
 
       const { data: kunde } = await supabaseAdmin
         .from('user')
-        .select('vorname, email')
+        .select('vorname, email, permission_notifications_email, email_einstellungen')
         .eq('id', r.mandant)
         .maybeSingle();
       if (!kunde?.email) continue;
+      // Mandant hat Zahlungserinnerungen abbestellt
+      if (!emailErlaubt(kunde, 'zahlungserinnerung')) continue;
 
       const anzahl = (r.erinnerung_anzahl ?? 0) + 1;
 

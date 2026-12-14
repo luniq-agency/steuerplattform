@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from 'primereact/button';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { User } from '@/app/types/Database';
 import { useAuth } from '@/app/context/AuthContext';
 import { TextInputLabel } from '@/app/components/forms/FormElements';
@@ -13,25 +13,39 @@ interface Props {
 
 export default function AgencyEditor({ user: userProp }: Props) {
   const { userProfile } = useAuth();
-
   const user = userProp ?? userProfile;
 
-  if (!user) return null;
-
-  // STATES
+  // STATES – Hooks immer vor dem ersten return
   const [updating, setUpdating] = useState(false);
 
   // CLIENT DATA
-  const [agentCompany, setAgentCompany] = useState(user.firma || '');
-  const [agentEmail, setAgentEmail] = useState(user.email || '');
-  const [agentNachname, setAgentNachname] = useState(user.nachname || '');
-  const [agentPhone, setAgentPhone] = useState(user.telefon || '');
-  const [agentVorname, setAgentVorname] = useState(user.vorname || '');
+  const [agentCompany, setAgentCompany] = useState('');
+  const [agentEmail, setAgentEmail] = useState('');
+  const [agentNachname, setAgentNachname] = useState('');
+  const [agentPhone, setAgentPhone] = useState('');
+  const [agentVorname, setAgentVorname] = useState('');
+
+  // Werte übernehmen, sobald das Profil da ist bzw. ein anderes Profil gewählt wird
+  useEffect(() => {
+    if (!user) return;
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setAgentCompany(user.firma || '');
+    setAgentEmail(user.email || '');
+    setAgentNachname(user.nachname || '');
+    setAgentPhone(user.telefon || '');
+    setAgentVorname(user.vorname || '');
+    /* eslint-enable react-hooks/set-state-in-effect */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
+  if (!user) return null;
 
   const isChanged =
-    agentVorname !== user?.vorname ||
-    agentNachname !== user.nachname ||
-    agentCompany !== user.firma;
+    agentVorname !== (user.vorname || '') ||
+    agentNachname !== (user.nachname || '') ||
+    agentCompany !== (user.firma || '') ||
+    agentEmail !== (user.email || '') ||
+    agentPhone !== (user.telefon || '');
 
   const updateUser = async () => {
     setUpdating(true);

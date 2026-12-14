@@ -68,12 +68,15 @@ export default function TaskEditor({ task }: Props) {
   const [updateType, setUpdateType] = useState('');
 
   // INIT
+  // Dokumente neu laden, wenn sich die Liste der Dokumente am Vorgang ändert
+  const dokumentIds = (task?.dokumente ?? []).join(',');
+  const taskId = task?.id;
   useEffect(() => {
-    if (!task) return;
+    if (!taskId) return;
     const load = async () => {
       const [docRes, updateRes, userRes] = await Promise.all([
-        fetchDocumentsFromList(task.dokumente ?? []),
-        fetchVorgangUpdates(task.id),
+        fetchDocumentsFromList(dokumentIds ? dokumentIds.split(',').map(Number) : []),
+        fetchVorgangUpdates(taskId),
         usersLoadAll(),
       ]);
       setDocs(docRes);
@@ -81,7 +84,7 @@ export default function TaskEditor({ task }: Props) {
       setUsers(userRes);
     };
     load();
-  }, [task.id]);
+  }, [taskId, dokumentIds]);
 
   useEffect(() => {
     if (!task || !userProfile) return;

@@ -1,14 +1,18 @@
+import DividerBlock from '@/app/components/DividerBlock';
+import ProfilSeite from '@/app/components/profil/ProfilSeite';
 import { Metadata } from 'next';
-import ProfileEditor from '@/app/components/ProfileEditor';
 
 export const metadata: Metadata = {
   title: 'Mein Profil | ADVACT',
   description: '',
 };
-export default function AdminProfile() {
+
+export default function ProfilPage() {
   return (
-    <div className="page-content column" style={{ backgroundColor: 'white', padding: 0 }}>
-      <ProfileEditor />
+    <div className="page-content">
+      <h1>Mein Profil</h1>
+      <DividerBlock height={2} />
+      <ProfilSeite />
     </div>
   );
 }

@@ -1,6 +1,8 @@
 'use client';
 
 import { adminsLoadAll } from '@/app/actions/admin';
+import { putBenachrichtigung } from '@/app/actions/notification';
+import { uploadLinkSenden } from '@/app/actions/uploadLink';
 import { usersLoadAll } from '@/app/actions/users';
 import { fetchVorgaengeAll, fetchVorgangAufgaben, fetchVorgangById, fetchVorgangUpdates, patchVorgang, patchVorgangAufgabe, putVorgang, putVorgangAufgabe, putVorgangUpdate } from '@/app/actions/vorgang/vorgang';
 import Button from '@/app/components/buttons/Button';
@@ -17,6 +19,7 @@ import DashboardContainer from '@/app/components/layout/DashboardContainer';
 import Grid from '@/app/components/layout/Grid';
 import Row from '@/app/components/layout/Row';
 import StatusTag from '@/app/components/status/StatusTag';
+import DividerLine from '@/app/components/ui/DividerLine';
 import { UserAvatar } from '@/app/components/UserAvatar';
 import VorgangList from '@/app/components/vorgang/VorgangList';
 import { ticket_options } from '@/app/constants/Constants';
@@ -32,14 +35,45 @@ import { Dialog } from 'primereact/dialog';
 import { OverlayPanel } from 'primereact/overlaypanel';
 import { TabPanel, TabView } from 'primereact/tabview';
 import { Timeline } from 'primereact/timeline';
+import { Toast } from 'primereact/toast';
 import { useEffect, useRef, useState } from 'react';
 
+const arten = [
+  {
+    label: 'Aufgabe',
+    value: 'aufgabe'
+  },
+  {
+    label: 'Dokument hochladen',
+    value: 'dokument'
+  },
+  {
+    label: 'Rückfrage',
+    value: 'rueckfrage'
+  }
+]
+
+const zustaendigkeit = [
+  {
+    label: 'ADVACT',
+    value: 'advact'
+  },
+  {
+    label: 'Mandant',
+    value: 'mandant'
+  },
+  {
+    label: 'Steuerberater',
+    value: 'steuerberater'
+  }
+]
 
 export default function Vorgänge() {
   const { userProfile } = useAuth();
   const router = useRouter();
 
   const op = useRef<OverlayPanel | null>(null);
+  const toast = useRef<Toast | null>(null);
 
   // DATA
   const [admins, setAdmins] = useState<User[]>([]);
@@ -50,9 +84,13 @@ export default function Vorgänge() {
   const [users, setUsers] = useState<User[]>([]);
 
   // INPUTS
+  const [art, setArt] = useState('aufgabe');
   const [beschreibung, setBeschreibung] = useState('');
+  const [message, setMessage] = useState('');
   const [name, setName] = useState('');
+  const [nachricht, setNachricht] = useState('');
   const [titel, setTitel] = useState('');
+  const [zustaendig, setZustaendig] = useState('advact');
 
   // SELECTIONS
   const [selectedClient, setSelectedClient] = useState<User | null>(null);
@@ -65,6 +103,8 @@ export default function Vorgänge() {
   const [loading, setLoading] = useState(true);
   const [savingAufgabe, setSavingAufgabe] = useState(false);
   const [savingVorgang, setSavingVorgang] = useState(false);
+  const [requesting, setRequesting] = useState(false);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     if (!userProfile) return;
@@ -108,49 +148,68 @@ export default function Vorgänge() {
   const createAufgabe = async () => {
     if (!selectedVorgang) return;
     setSavingAufgabe(true);
-    const payload = {
-      erledigt: false,
-      name,
-      vorgang: selectedVorgang?.id,
+    try {
+      await putVorgangAufgabe({ erledigt: false, name, vorgang: selectedVorgang.id });
+      if (zustaendig == 'mandant') await patchVorgang({ bearbeiter: selectedVorgang.user }, selectedVorgang.id);
+      if (zustaendig == 'steuerberater') await patchVorgang({ bearbeiter: 11 }, selectedVorgang.id);
+      if (art == 'dokument') {
+        const link = await uploadLinkSenden(Number(selectedVorgang.user ?? selectedVorgang.created_by), selectedVorgang.id, message);
+        if (link.error) toast.current?.show({ severity: 'warn', summary: 'Upload-Link nicht gesendet', detail: link.error });
+      }
+      const [aufgabenRes, res] = await Promise.all([fetchVorgangAufgaben(selectedVorgang.id), fetchVorgangById(selectedVorgang.id)]);
+      setSelectedVorgang(res);
+      setAufgaben(aufgabenRes);
+      setCreating(false);
+      setName('');
+    } catch (err) {
+      console.error('Aufgabe konnte nicht erstellt werden:', err);
+      toast.current?.show({
+        severity: 'error',
+        summary: 'Aufgabe nicht erstellt',
+        detail: err instanceof Error ? err.message : 'Unbekannter Fehler',
+      });
+    } finally {
+      setSavingAufgabe(false);
     }
-    await putVorgangAufgabe(payload);
-    const aufgabenRes = await fetchVorgangAufgaben(selectedVorgang.id);
-    const res = await fetchVorgangById(selectedVorgang.id);
-    setSelectedVorgang(res);
-    setAufgaben(aufgabenRes);
-    setCreating(false);
-    setName('');
-    setSavingAufgabe(true);
   }
 
   const createVorgang = async () => {
     setSavingVorgang(true);
-    const payload = {
-      bearbeiter: userProfile?.id,
-      beschreibung,
-      created_by: userProfile?.id,
-      kategorie,
-      status: 'in_bearbeitung',
-      titel,
-      user: selectedClient?.id,
-    };
-    const vor = await putVorgang(payload);
-    const updatePayload = {
-      body: `${userProfile?.vorname} ${userProfile?.nachname} hat die Aufgabe erstellt.`,
-      created_by: userProfile?.id,
-      vorgang: vor.id,
+    try {
+      const payload = {
+        bearbeiter: userProfile?.id,
+        beschreibung,
+        created_by: userProfile?.id,
+        kategorie,
+        status: 'in_bearbeitung',
+        titel,
+        user: selectedClient?.id,
+      };
+      const vor = await putVorgang(payload);
+      await putVorgangUpdate({
+        body: `${userProfile?.vorname} ${userProfile?.nachname} hat die Aufgabe erstellt.`,
+        created_by: userProfile?.id,
+        vorgang: vor.id,
+      });
+      const [res, updateRes] = await Promise.all([fetchVorgaengeAll(), fetchVorgangUpdates(vor.id)]);
+      setTasks(res);
+      setUpdates(updateRes);
+      setCreatingVorgang(false);
+      setBeschreibung('');
+      setKategorie('steuern');
+      setSelectedClient(null);
+      setTitel('');
+      toast.current?.show({ severity: 'success', summary: 'Vorgang erstellt' });
+    } catch (err) {
+      console.error('Vorgang konnte nicht erstellt werden:', err);
+      toast.current?.show({
+        severity: 'error',
+        summary: 'Vorgang nicht erstellt',
+        detail: err instanceof Error ? err.message : 'Unbekannter Fehler',
+      });
+    } finally {
+      setSavingVorgang(false);
     }
-    await putVorgangUpdate(updatePayload);
-    const res = await fetchVorgaengeAll();
-    const updateRes = await fetchVorgangUpdates(vor.id);
-    setTasks(res);
-    setUpdates(updateRes);
-    setCreatingVorgang(false);
-    setBeschreibung('');
-    setKategorie('steuern');
-    setSelectedClient(null);
-    setTitel('');
-    setSavingVorgang(false);
   }
 
   const toggleAufgabe = async (a: Vorgangaufgabe, erledigt: boolean) => {
@@ -164,6 +223,38 @@ export default function Vorgänge() {
       console.error('Aufgabe konnte nicht gespeichert werden:', err);
       setAufgaben((prev) => prev.map((x) => (x.id === a.id ? { ...x, erledigt: !erledigt } : x)));
     }
+  };
+
+  // DOKUMENTE ANFORDERN (gleicher Ablauf wie bei Agenturen)
+  const dialogOeffnen = () => {
+    op.current?.hide();
+    setRequesting(true);
+  };
+
+  const dialogSchliessen = () => {
+    if (sending) return;
+    setRequesting(false);
+    setNachricht('');
+  };
+
+  const requestDocs = async () => {
+    if (!selectedVorgang) return;
+    // Verknüpfter Mandant, sonst der Ersteller
+    const mandantId = Number(selectedVorgang.user ?? selectedVorgang.created_by);
+    setSending(true);
+    const res = await uploadLinkSenden(mandantId, Number(selectedVorgang.id), nachricht);
+    setSending(false);
+
+    if (res.error) {
+      toast.current?.show({ severity: 'error', summary: 'Nicht gesendet', detail: res.error });
+      return;
+    }
+
+    toast.current?.show({ severity: 'success', summary: 'Upload-Link gesendet', detail: `an ${res.gesendetAn}` });
+    setRequesting(false);
+    setNachricht('');
+    // Verlaufseintrag direkt anzeigen
+    setUpdates(await fetchVorgangUpdates(selectedVorgang.id));
   };
 
   const markVorgangComplete = async () => {
@@ -195,6 +286,8 @@ export default function Vorgänge() {
   // CHECKS
   const vorgangValid = titel && selectedClient && kategorie;
 
+  const profilId = userProfile?.id;
+  const profilName = `${userProfile?.vorname ?? ''} ${userProfile?.nachname ?? ''}`.trim();
   useEffect(() => {
     if (!selectedVorgang) return;
     const changeVorgang = async () => {
@@ -204,13 +297,20 @@ export default function Vorgänge() {
         setSelectedVorgang(res);
         const resVorgang = await fetchVorgaengeAll();
         setTasks(resVorgang);
-        await putVorgangUpdate({ body: `${userProfile?.vorname} ${userProfile?.nachname} hat die Aufgabe geöffnet.`, created_by: userProfile?.id, vorgang: selectedVorgang.id })
+        await putVorgangUpdate({ body: `${profilName} hat die Aufgabe geöffnet.`, created_by: profilId, vorgang: selectedVorgang.id })
       } catch (err) {
         console.log(err);
       }
     }
     changeVorgang();
-  }, [selectedVorgang])
+  }, [selectedVorgang, profilId, profilName])
+
+  // SELECTED
+  const assignee = users.find((u) => u.id == selectedVorgang?.bearbeiter);
+  const bearbeiter = assignee ? `${assignee.vorname} ${assignee.nachname}` : '–';
+  const client = users.find((u) => u.id == selectedVorgang?.user);
+  const dueDate = selectedVorgang?.due_date ? formatDate(selectedVorgang.due_date) : '–';
+  const mandant = client ? `${client.vorname} ${client.nachname}` : '–';
 
   if (loading) return;
 
@@ -226,14 +326,47 @@ export default function Vorgänge() {
         </Column>
       </Dialog>
       <Dialog header="Neue Aufgabe erstellen" onHide={() => setCreating(false)} style={{ maxWidth: 360 }} visible={creating}>
+        <Column gap={24}>
+          <TextInputLabel label="Bezeichnung" onChange={setName} value={name} />
+          <SelectLabel label="Zuständig" onChange={setZustaendig} options={zustaendigkeit} value={zustaendig} />
+          <SelectLabel label="Art" onChange={setArt} options={arten} value={art} />
+          {['dokument', 'rueckfrage'].includes(art) && <TextAreaLabel label="Nachricht an den Kunden" onChange={setMessage} rows={2} value={message} />}
+          <Button disabled={!name || savingAufgabe} label="Aufgabe erstellen" onClick={createAufgabe} width="100%" />
+        </Column>
+      </Dialog>
+      <Toast ref={toast} />
+      <Dialog
+        draggable={false}
+        header="Dokumente anfordern"
+        onHide={dialogSchliessen}
+        style={{ maxWidth: 480, width: '100%' }}
+        visible={requesting}
+      >
         <Column gap={16}>
-          <TextInputLabel label="Name" onChange={setName} value={name} />
-          <Button disabled={!name || savingAufgabe} label="Aufgabe erstellen" onClick={createAufgabe} />
+          <span>
+            Der Mandant erhält per E-Mail einen sicheren Link, über den er Dokumente zu diesem Vorgang hochladen kann.
+          </span>
+          <TextAreaLabel
+            label="Nachricht an den Mandanten (optional)"
+            onChange={setNachricht}
+            rows={5}
+            value={nachricht}
+          />
+          <span className="text-meta" style={{ textAlign: 'right' }}>{nachricht.length} / 2000</span>
+          <Row gap={8} justifyContent="end">
+            <Button disabled={sending} label="Abbrechen" mode="tertiary" onClick={dialogSchliessen} />
+            <Button
+              disabled={sending || nachricht.length > 2000}
+              label={sending ? 'Wird gesendet …' : 'Link senden'}
+              mode="primary"
+              onClick={requestDocs}
+            />
+          </Row>
         </Column>
       </Dialog>
       <OverlayPanel ref={op}>
         <ContextButton icon={CheckCheck} label="Als erledigt markieren" onClick={() => { op.current?.hide(); markVorgangComplete() }} />
-        <ContextButton icon={FilePlus} label="Dokumente anfordern" />
+        <ContextButton icon={FilePlus} label="Dokumente anfordern" onClick={dialogOeffnen} />
       </OverlayPanel>
       <VorgangList onNew={() => setCreatingVorgang(true)} onSelect={selectVorgang} users={users} vorgaenge={tasks} />
       <div className="page-content">
@@ -253,18 +386,27 @@ export default function Vorgänge() {
                   <Column>
                     <h2>Überblick</h2>
                     <DetailField label="Beschreibung" value={selectedVorgang.beschreibung} />
-                    <DetailField label="Erstellt am" value={formatDateWithTime(selectedVorgang.created_at)} />
-                    <DetailField label="Erstellt von" value={creator} />
+                    <Grid columns={5} gap={16}>
+                      <DetailField label="Erstellt am" value={formatDateWithTime(selectedVorgang.created_at)} />
+                      <DetailField label="Erstellt von" value={creator} />
+                      <DetailField label="Mandant" value={mandant} />
+                      <DetailField label="Bearbeiter" value={bearbeiter} />
+                      <DetailField label="Fällig bis" value={dueDate} />
+                      <DetailField label="Vorgangs-ID" value={selectedVorgang.id} />
+                    </Grid>
+                    <DividerLine />
                   </Column>
                 </DashboardContainer>
                 <DividerBlock height={1} />
-                <Row alignItems='center' justifyContent='space-between' padding="1.25rem">
-                  <h3>Aufgaben</h3>
-                  <IconButton bg="var(--button-secondary)" color="white" icon={Plus} onClick={() => setCreating(true)} round />
-                </Row>
-                <Column padding={16}>
-                  {aufgaben.map((a, i) => <CheckBox checked={a.erledigt || false} key={i} label={a.name} onCheck={(v) => toggleAufgabe(a, v)} />)}
-                </Column>
+                <DashboardContainer>
+                  <Row alignItems='center' justifyContent='space-between'>
+                    <h3>Aufgaben</h3>
+                    <IconButton bg="var(--button-secondary)" color="white" icon={Plus} onClick={() => setCreating(true)} round />
+                  </Row>
+                  <Column>
+                    {aufgaben.map((a, i) => <CheckBox checked={a.erledigt || false} key={i} label={a.name} onCheck={(v) => toggleAufgabe(a, v)} />)}
+                  </Column>
+                </DashboardContainer>
               </TabPanel>
               <TabPanel header="Verlauf">
                 <DashboardContainer>
@@ -278,20 +420,25 @@ export default function Vorgänge() {
                 <DashboardContainer>
                   <h2>Kundendaten</h2>
                   <DividerBlock height={1} />
-                  <Grid columns={2}>
+                  <Grid columns={5} gap={16}>
                     <DetailField label="Name" value={`${selectedClient?.nachname}, ${selectedClient?.vorname}`} />
                     <DetailField label="Registriert seit" value={formatDate(selectedClient?.created_at || new Date())} />
-                    <DetailField label="Beruf" missing={!selectedClient!.beruf} value={selectedClient?.beruf || ''} />
                     <DetailField label="Berufsstatus" missing={!selectedClient?.berufsstatus} value={findJobStatus(selectedClient?.berufsstatus)} />
+                    <DetailField label="Beruf" missing={!selectedClient!.beruf} value={selectedClient?.beruf || ''} />
+                    <DetailField label="Geburstdatum" value={selectedClient?.geburtsdatum ? formatDate(selectedClient!.geburtsdatum) : '–'} />
+                    <DetailField label="E-Mail" missing={!selectedClient!.email} value={selectedClient?.email} />
+                    <DetailField label="Telefon" value={selectedClient?.telefon || '–'} />
                     <DetailField label="Familenstand" missing={!selectedClient?.familienstand} value={findFamilyStatus(selectedClient?.familienstand)} />
                     <DetailField label="Kinder" value={selectedClient?.kinder || '0'} />
                   </Grid>
-                  <DividerBlock height={1} />
+                </DashboardContainer>
+                <DividerBlock height={1} />
+                <DashboardContainer>
                   <h2>Steuer-Daten</h2>
                   <DividerBlock height={1} />
-                  <Grid columns={2}>
-                    <DetailField label="Steuer-ID" missing={!selectedClient?.steuer_id} value={selectedClient?.steuer_id || ''} />
-                  </Grid>
+                  <span>Steuer-ID und IBAN liegen verschlüsselt in der Kundenakte. Jede Einsicht wird protokolliert.</span>
+                  <DividerBlock height={1} />
+                  <Button label="In der Kundenakte einsehen" mode='tertiary' size='small' />
                 </DashboardContainer>
               </TabPanel>
             </TabView>

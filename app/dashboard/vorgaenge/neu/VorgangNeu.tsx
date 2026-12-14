@@ -92,26 +92,17 @@ export default function VorgangNeu() {
       kategorie: ticketCategory,
       status: 'neu',
       titel: ticketName,
+      user: userProfile?.id, // eigener Vorgang des Mandanten
     };
     const res = await putVorgang(payload);
 
-    // TICKET ENTRY
-    if (!selectedDocs) await putVorgangUpdate({
+    // VERLAUFSEINTRAG (einmal, ggf. mit allen ausgewählten Dokumenten)
+    await putVorgangUpdate({
       body: `${userProfile?.vorname} ${userProfile?.nachname} hat den Vorgang erstellt.`,
       created_by: userProfile?.id,
+      ...(selectedDocs?.length ? { dokumente: selectedDocs.map((d) => d.id) } : {}),
       vorgang: res.id,
     });
-
-    // TICKETS MIT MEDIEN
-    selectedDocs &&
-      selectedDocs.map(async (d) => {
-        await putVorgangUpdate({
-          body: `${userProfile?.vorname} ${userProfile?.nachname} hat den Vorgang erstellt.`,
-          created_by: userProfile?.id,
-          dokumente: selectedDocs.map((d) => d.id),
-          vorgang: res.id,
-        });
-      });
 
     // BENACHRICHTIGUNG
     const notificationPayload = {

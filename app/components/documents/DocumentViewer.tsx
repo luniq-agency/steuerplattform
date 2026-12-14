@@ -5,7 +5,7 @@ import DocumentFile, { DocumentListItem } from './DocumentFile';
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
 import DocumentFolderBox, { FolderListItem } from './DocumentFolder';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FileUpload, FileUploadHandlerEvent } from 'primereact/fileupload';
 import {
   documentDelete,
@@ -70,7 +70,7 @@ export default function DocumentViewer({ backgroundColor, header, client, hl, us
   ];
 
   //INIT
-  const fetchAll = async () => {
+  const fetchAll = useCallback(async () => {
     if (!owner) return;
     try {
       const [docs, folderRes] = await Promise.all([
@@ -82,12 +82,11 @@ export default function DocumentViewer({ backgroundColor, header, client, hl, us
     } catch (err) {
       console.error(err);
     }
-  };
+  }, [owner]);
 
   useEffect(() => {
-    if (!owner) return;
     fetchAll();
-  }, [owner]);
+  }, [fetchAll]);
 
   const visibleFolders = folders.filter((f) => f.parent === selectedFolder);
   const visibleDocuments = documents.filter((d) => (d as any).folder === selectedFolder);

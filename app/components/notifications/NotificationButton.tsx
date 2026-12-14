@@ -74,7 +74,7 @@ export default function NotificationButton({ user }: Props) {
           </div>
         )}
       </OverlayPanel>
-      <div className={styles.notificationWrapper} onClick={op.current?.toggle}>
+      <div className={styles.notificationWrapper} onClick={(e) => op.current?.toggle(e)}>
         <Bell color="var(--foreground)" size={24} />
         {notifications.length >= 1 && (
           <div className={styles.notificationsBadge}>

@@ -43,8 +43,9 @@ export default function Kunden() {
     const [statusFilter, setStatusFilter] = useState('');
 
     // INIT
+    const profilId = userProfile?.id;
     useEffect(() => {
-        if (!userProfile) return;
+        if (!profilId) return;
         const fetchData = async () => {
             const res = await usersLoadAll();
             setUsers(res);
@@ -52,7 +53,7 @@ export default function Kunden() {
             setKunden(res.filter((k) => k.rolle == 'client'));
         }
         fetchData();
-    }, [userProfile?.id]);
+    }, [profilId]);
 
     // Gefilterte Liste für die Tabelle
     const gefiltert = useMemo(() => {

@@ -1,3 +1,6 @@
 {
-  "crons": [{ "path": "/api/cron/ueberfaellig", "schedule": "13 7 * * *" }]
+  "crons": [
+    { "path": "/api/cron/ueberfaellig", "schedule": "13 7 * * *" },
+    { "path": "/api/cron/wiederkehrend", "schedule": "7 4 * * *" }
+  ]
 }

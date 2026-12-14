@@ -69,10 +69,13 @@ export default function OnboardingClient() {
   const [services, setServices] = useState<string[]>([]);
   const [teamName, setTeamName] = useState('');
 
+  const setupFertig = !!userProfile?.setup_complete;
+  const rolle = userProfile?.rolle;
+
   // Bereits abgeschlossen → in den eigenen Bereich
   useEffect(() => {
-    if (userProfile?.setup_complete) router.replace(zielFuerRolle(userProfile.rolle));
-  }, [userProfile?.setup_complete]);
+    if (setupFertig) router.replace(zielFuerRolle(rolle));
+  }, [setupFertig, rolle, router]);
 
   // Vorhandene Angaben übernehmen (z. B. Name aus Google oder aus der Einladung)
   useEffect(() => {
@@ -85,6 +88,8 @@ export default function OnboardingClient() {
     setHouseNumber((v) => v || userProfile.hausnummer || '');
     setZip((v) => v || userProfile.plz || '');
     setCity((v) => v || userProfile.ort || '');
+    // bewusst nur beim Wechsel des Profils, sonst würden Eingaben überschrieben
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userProfile?.id]);
 
   // VALIDATION pro Schritt

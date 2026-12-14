@@ -35,11 +35,10 @@ export default function Dokumente() {
       ]);
       setFolders(folderRes);
       setDocuments(docRes);
-      console.log('Dokumente:', docRes)
+      setLoading(false);
     };
     fetchData();
-    setLoading(false);
-  }, [userProfile]);
+  }, [userProfile, team]);
 
   // ACTIONS
   const docDelete = async () => {

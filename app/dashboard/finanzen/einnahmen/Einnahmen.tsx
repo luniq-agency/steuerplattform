@@ -6,16 +6,15 @@ import { useEffect, useMemo, useState } from 'react';
 import SkeletonGrid from '@/app/components/ui/loading/SkeletonGrid';
 import Link from 'next/link';
 import Button from '@/app/components/buttons/Button';
-import { ChevronLeft, ChevronRight, CircleCheck, Clock, Euro, Plus } from 'lucide-react';
+import { CircleCheck, Clock, Euro, Plus } from 'lucide-react';
 import Row from '@/app/components/layout/Row';
-import { Calendar } from 'primereact/calendar';
 import { Rechnung } from '@/app/types/rechnung/Rechnungen';
-import { fetchInvoicesByTeam } from '@/app/actions/documents/rechnungen';
+import { fetchRechnungenByTeam } from '@/app/actions/documents/rechnungen';
 import StatCard from '@/app/components/cards/StatCard';
 import { createClient } from '@/app/utils/supabase/client';
 import { useRouter } from 'next/navigation';
 import RechnungTable from '@/app/components/invoices/RechnungTable';
-import { IconButton } from '@/app/components/buttons/IconButton';
+import MonthSwitcher from '@/app/components/inputs/month/MonthSwitcher';
 
 
 type Statistik = {
@@ -31,7 +30,7 @@ type Statistik = {
 const monatKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
-export default function Rechnungen() {
+export default function Einnahmen() {
   const { team, userProfile } = useAuth();
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
@@ -47,15 +46,12 @@ export default function Rechnungen() {
   const [rechnungen, setRechnungen] = useState<Rechnung[]>([]);
   const [stats, setStats] = useState<Statistik | null>(null);
 
-  const monatVerschieben = (delta: number) =>
-    setMonat((m) => new Date(m.getFullYear(), m.getMonth() + delta, 1));
-
   // INIT: Rechnungen laden
   useEffect(() => {
     if (!team) return;
     const fetchData = async () => {
       setLoading(true);
-      const res = await fetchInvoicesByTeam(team.id);
+      const res = await fetchRechnungenByTeam(team.id);
       setRechnungen(res);
       setLoading(false);
     };
@@ -114,16 +110,7 @@ export default function Rechnungen() {
       <Row alignItems="center" justifyContent="space-between">
         <h1>Rechnungen</h1>
         <Row alignItems="center" gap={8} width="fit-content">
-          <IconButton icon={ChevronLeft} onClick={() => monatVerschieben(-1)} />
-          <Calendar
-            dateFormat="MM yy"
-            locale="de"
-            monthNavigator
-            onChange={(e) => e.value && setMonat(e.value as Date)}
-            value={monat}
-            view="month"
-          />
-          <IconButton icon={ChevronRight} onClick={() => monatVerschieben(1)} />
+          <MonthSwitcher onChange={setMonat} value={monat} />
           <Link href="/dashboard/finanzen/einnahmen/neu">
             <Button icon={Plus} label="Neue Rechnung" mode="secondary" size="small" />
           </Link>

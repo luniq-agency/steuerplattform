@@ -13,7 +13,7 @@ import { Column } from 'primereact/column';
 import { Calendar } from 'primereact/calendar';
 import { formatCurrency, formatDate } from '@/app/utils/formats';
 import { Rechnung } from '@/app/types/rechnung/Rechnungen';
-import { fetchInvoicesByTeam } from '@/app/actions/documents/rechnungen';
+import { fetchRechnungenByTeam } from '@/app/actions/documents/rechnungen';
 import StatCard from '@/app/components/cards/StatCard';
 import { createClient } from '@/app/utils/supabase/client';
 import { invoice_status } from '@/app/constants/Constants';

@@ -58,9 +58,10 @@ export function rechnungsKennzahlen(
     const datum = datumAls(r.rechnungsdatum);
     const betrag = (Number(r.betrag_gesamt) || 0) * (r.kategorie === 'gutschrift' ? -1 : 1);
     const bezahlt = BEZAHLT.includes(status);
+    const offen = OFFEN.includes(status);
 
-    // Offen / überfällig – unabhängig vom Jahr
-    if (!bezahlt) {
+    // Offen / überfällig – unabhängig vom Jahr (nur Status offen, gesendet, überfällig)
+    if (offen) {
       k.offenAnzahl++;
       k.offenSumme += betrag;
       const ziel = datumAls(r.bezahlziel);
@@ -119,6 +120,8 @@ type DataPoint = { x: string; y: number };
 type Series = { name: string; data: DataPoint[] };
 
 const BEZAHLT = ['bezahlt', 'paid'];
+// Als offen zählen nur offene, gesendete und überfällige Rechnungen
+const OFFEN = ['open', 'offen', 'sent', 'gesendet', 'overdue', 'ueberfaellig'];
 const IGNORIEREN = ['draft', 'entwurf', 'storniert', 'void'];
 
 const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -158,7 +161,7 @@ export function rechnungenProMonat(
 
     monate[i].gesamt += betrag;
     if (BEZAHLT.includes(status)) monate[i].bezahlt += betrag;
-    else monate[i].offen += betrag;
+    else if (OFFEN.includes(status)) monate[i].offen += betrag;
   }
 
   const reihe = (name: string, feld: 'gesamt' | 'bezahlt' | 'offen'): Series => ({

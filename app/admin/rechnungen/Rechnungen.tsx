@@ -16,7 +16,7 @@ import RechnungTable from '@/app/components/invoices/RechnungTable';
 import SearchBox from '@/app/components/forms/SearchBox';
 import { SelectLabel } from '@/app/components/inputs/select/SelectLabel';
 import { Calendar } from 'primereact/calendar';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { invoice_status, job_categories } from '@/app/constants/Constants';
 import { rechnungsKennzahlen } from '@/app/utils/rechnungen/chart';
 import { vergleiche } from '@/app/utils/vergleich';
@@ -70,7 +70,10 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
   }, [userProfile, router]);
 
   const mandantMap = useMemo(() => new Map(clients.map((c) => [Number(c.id), c])), [clients]);
-  const berufVon = (r: Rechnung) => mandantMap.get(Number(r.mandant))?.berufsstatus || '';
+  const berufVon = useCallback(
+    (r: Rechnung) => mandantMap.get(Number(r.mandant))?.berufsstatus || '',
+    [mandantMap]
+  );
 
   const data = rechnungen.length > 0 ? rechnungen : invoices;
 
@@ -83,7 +86,7 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
 
   const imBeruf = useMemo(
     () => (berufFilter ? imMonat.filter((r) => berufVon(r) === berufFilter) : imMonat),
-    [imMonat, berufFilter, mandantMap]
+    [imMonat, berufFilter, berufVon]
   );
 
   // 2. Suche + Status
@@ -139,12 +142,12 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
         anteil: gesamt ? Math.round((g.summe / gesamt) * 1000) / 10 : 0, // in %
       }))
       .sort((a, b) => b.summe - a.summe);
-  }, [imMonat, mandantMap]);
+  }, [imMonat, berufVon]);
 
   const jahr = (monat ?? new Date()).getFullYear();
   const jahresWerte = useMemo(
     () => rechnungsKennzahlen(berufFilter ? invoices.filter((r) => berufVon(r) === berufFilter) : invoices, jahr),
-    [invoices, jahr, berufFilter, mandantMap]
+    [invoices, jahr, berufFilter, berufVon]
   );
 
   const filterAktiv = !!search || !!statusFilter || !!berufFilter;
@@ -155,7 +158,10 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
   };
 
   // VERGLEICH: Vormonat (gleiche Berufsstatus-Filterung)
-  const vormonat = monat ? new Date(monat.getFullYear(), monat.getMonth() - 1, 1) : null;
+  const vormonat = useMemo(
+    () => (monat ? new Date(monat.getFullYear(), monat.getMonth() - 1, 1) : null),
+    [monat]
+  );
 
   const statsVormonat = useMemo(() => {
     if (!vormonat) return null;
@@ -173,7 +179,7 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
       bezahlt: summe(liste.filter((r) => BEZAHLT.includes(String(r.status).toLowerCase()))),
       offen: summe(liste.filter((r) => !BEZAHLT.includes(String(r.status).toLowerCase()))),
     };
-  }, [invoices, berufFilter, mandantMap, vormonat?.getTime()]);
+  }, [invoices, berufFilter, berufVon, vormonat]);
 
   const vergleich = useMemo(() => {
     if (!statsVormonat || !vormonat) return null;
@@ -183,7 +189,7 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
       bezahlt: vergleiche(stats.bezahlt, statsVormonat.bezahlt, label),
       offen: vergleiche(stats.offen, statsVormonat.offen, label),
     };
-  }, [stats, statsVormonat]);
+  }, [stats, statsVormonat, vormonat]);
 
   // VERGLEICH
   const vergleichJahr = vergleiche(

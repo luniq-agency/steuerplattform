@@ -81,7 +81,7 @@ export default function AdminClientCreate({ onCreate }: Props) {
       setNachname('');
       setNotizen('');
       setSelectedClient(null);
-      onCreate && onCreate();
+      onCreate?.();
     } catch (err) {
       console.error(err);
       setSubmitting(false);

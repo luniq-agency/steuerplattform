@@ -1,14 +1,6 @@
+import { redirect } from 'next/navigation';
 
-import ProfilEditor from '@/app/components/clients/profil/ProfilEditor';
-import { Metadata } from 'next';
-
-export const metadata: Metadata = {
-  title: 'Meine Daten | ADVACT',
-  description: '',
-};
-
-export default function UserProfilePage() {
-  return (
-    <ProfilEditor />
-  );
+// "Meine Daten" ist jetzt Teil von "Mein Profil"
+export default function MeineDatenPage() {
+  redirect('/dashboard/profil');
 }

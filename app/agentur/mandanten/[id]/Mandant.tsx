@@ -123,6 +123,12 @@ export default function Mandant({ user }: Props) {
     vorname,
   };
 
+  // aktueller Stand für Event-Handler (ohne den Effekt bei jedem Tastendruck neu zu registrieren)
+  const currentRef = useRef(current);
+  useEffect(() => {
+    currentRef.current = current;
+  });
+
   // INIT
   useEffect(() => {
     if (!user) return;
@@ -156,7 +162,7 @@ export default function Mandant({ user }: Props) {
 
       e.preventDefault();
       if (window.confirm('Du hast ungespeicherte Änderungen. Möchtest du die Seite wirklich verlassen?')) {
-        setInitial(current); // Warnung deaktivieren
+        setInitial(currentRef.current); // Warnung deaktivieren
         router.push(href);
       }
     };

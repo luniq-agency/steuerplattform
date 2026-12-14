@@ -261,6 +261,7 @@ export type User = {
   onboarding_missing: string;
   ort: string;
   permission_notifications_email: boolean;
+  email_einstellungen?: Partial<Record<'vorgang' | 'dokumente' | 'rechnungen' | 'zahlungserinnerung', boolean>> | null;
   permission_notifications_push: boolean;
   plz: string;
   rolle: string;

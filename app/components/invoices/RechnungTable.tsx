@@ -69,9 +69,10 @@ export default function RechnungTable({ emptyMessage = "Keine Rechungen gefunden
 
     const markAsPaid = async () => {
         if (selectedInvoices.length == 0) return;
-        selectedInvoices.map(async (i) => await Promise.all([updateInvoice({ status: selectedStatus }, i.id)]));
+        // erst alle speichern, dann neu laden – sonst lädt die Liste den alten Stand
+        await Promise.all(selectedInvoices.map((i) => updateInvoice({ status: selectedStatus }, i.id)));
         setSelectedInvoices([]);
-        onSuccess && onSuccess();
+        onSuccess?.();
     }
 
     const markForDelete = (i: Rechnung) => {
