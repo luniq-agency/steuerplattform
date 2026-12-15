@@ -13,6 +13,7 @@ import {
   MAX_DATEIGROESSE,
   MAX_UPLOADS_PRO_LINK,
   dateinameBereinigen,
+  emailMaskieren,
   gleich,
   neuerCode,
   neuerToken,
@@ -123,6 +124,18 @@ export async function uploadLinkSenden(
     return { error: 'Die E-Mail konnte nicht gesendet werden.' };
   }
 
+  // Verlauf des Vorgangs
+  if (vorgangId) {
+    const name = `${ich.vorname ?? ''} ${ich.nachname ?? ''}`.trim() || 'Jemand';
+    const { error: verlaufFehler } = await supabaseAdmin.from('vorgang_update').insert({
+      body: `${name} hat Dokumente angefordert (Upload-Link an ${mandant.email}).${text ? `\nNachricht: „${text}“` : ''}`,
+      created_by: ich.id,
+      vorgang: vorgangId,
+    });
+    if (verlaufFehler) console.error('Verlaufseintrag fehlgeschlagen:', verlaufFehler);
+    await supabaseAdmin.from('vorgang').update({ last_updated: new Date().toISOString() }).eq('id', vorgangId);
+  }
+
   return { gesendetAn: mandant.email };
 }
 
@@ -157,8 +170,7 @@ export async function uploadLinksWiderrufen(mandantId: number): Promise<Ergebnis
 
 // ---------- 2. Mandant bestätigt seine E-Mail ----------
 
-const NEUTRAL =
-  'Falls die E-Mail-Adresse zu dieser Einladung passt, haben wir dir einen Code geschickt.';
+const emailNormal = (e: string) => e.trim().toLowerCase();
 
 export async function uploadCodeAnfordern(
   token: string,
@@ -166,38 +178,51 @@ export async function uploadCodeAnfordern(
 ): Promise<Ergebnis<{ hinweis: string }>> {
   const link = await linkLaden(token);
   if (!link) return { error: 'Dieser Link ist ungültig oder abgelaufen.' };
-  if (link.code_versuche >= MAX_CODE_VERSUCHE)
+
+  const versuche = Number(link.code_versuche ?? 0);
+  if (versuche >= MAX_CODE_VERSUCHE)
     return { error: 'Zu viele Versuche. Bitte fordere einen neuen Link an.' };
 
-  const { data: mandant } = await supabaseAdmin
+  const { data: mandant, error: mandantFehler } = await supabaseAdmin
     .from('user')
     .select('email')
     .eq('id', link.mandant)
     .single();
-  const passt =
-    !!mandant?.email && gleich(mandant.email.trim().toLowerCase(), email.trim().toLowerCase());
-
-  // Falsche Adresse zählt als Fehlversuch, Antwort bleibt neutral
-  if (!passt) {
-    await supabaseAdmin
-      .from('upload_link')
-      .update({ code_versuche: link.code_versuche + 1 })
-      .eq('id', link.id);
-    return { hinweis: NEUTRAL };
+  if (mandantFehler || !mandant?.email) {
+    console.error('Upload-Code: keine E-Mail beim Mandanten', link.mandant, mandantFehler);
+    return { error: 'Für diese Anfrage ist keine E-Mail-Adresse hinterlegt. Bitte wende dich an deinen Ansprechpartner.' };
   }
 
+  // Falsche Adresse: zählt als Fehlversuch und wird klar gemeldet.
+  // (Der Link selbst ist geheim, und die Adresse wird auf der Seite ohnehin maskiert angezeigt.)
+  if (!gleich(emailNormal(mandant.email), emailNormal(email))) {
+    await supabaseAdmin
+      .from('upload_link')
+      .update({ code_versuche: versuche + 1 })
+      .eq('id', link.id);
+    const rest = MAX_CODE_VERSUCHE - versuche - 1;
+    return {
+      error: `Diese E-Mail-Adresse passt nicht zu dieser Anfrage. Bitte verwende die Adresse, an die der Link geschickt wurde (${emailMaskieren(mandant.email)}).${rest > 0 ? ` Noch ${rest} ${rest === 1 ? 'Versuch' : 'Versuche'}.` : ''}`,
+    };
+  }
+
+  // Code speichern – schlägt das fehl, wäre der Code später ohnehin ungültig
   const code = neuerCode();
-  await supabaseAdmin
+  const { error: speicherFehler } = await supabaseAdmin
     .from('upload_link')
     .update({
       code_hash: sha256(`${link.id}:${code}`),
       code_expires_at: new Date(Date.now() + CODE_GUELTIG_MIN * 60_000).toISOString(),
     })
     .eq('id', link.id);
+  if (speicherFehler) {
+    console.error('Upload-Code konnte nicht gespeichert werden:', speicherFehler);
+    return { error: 'Der Code konnte nicht erstellt werden. Bitte versuche es erneut.' };
+  }
 
   try {
     await sendHtmlEmail(
-      mandant!.email!,
+      mandant.email.trim(),
       `Dein Code: ${code}`,
       templateUploadCode(code, CODE_GUELTIG_MIN)
     );
@@ -205,7 +230,10 @@ export async function uploadCodeAnfordern(
     console.error('Code-Mail fehlgeschlagen:', err);
     return { error: 'Der Code konnte nicht gesendet werden. Bitte versuche es erneut.' };
   }
-  return { hinweis: NEUTRAL };
+
+  return {
+    hinweis: `Wir haben dir einen Code an ${emailMaskieren(mandant.email)} geschickt (gültig ${CODE_GUELTIG_MIN} Minuten). Schau ggf. auch im Spam-Ordner nach.`,
+  };
 }
 
 export async function uploadCodeBestaetigen(token: string, code: string): Promise<Ergebnis> {

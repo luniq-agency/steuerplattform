@@ -11,7 +11,7 @@ export function wrapEmailTemplate(bodyHtml: string): string {
     <img
       src="https://advact.de/advact-logo-black.png"
       alt="ADVACT"
-      style="height: 48px; margin-bottom: 24px;"
+      style="height: 48px; margin-bottom: 24px; width:80px"
     />
     <div style="background-color: #ffffff; border-radius: 8px; padding: 40px; color: #333333; font-size: 15px; line-height: 1.6;">
       ${bodyHtml}

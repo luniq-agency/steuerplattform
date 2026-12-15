@@ -144,7 +144,7 @@ end $$;
 create policy user_select on public."user" for select to authenticated using (
   public.ist_admin()
   or id = public.ich()
-  or public.ist_mein_mandant(id)
+  or (public.ist_agentur() and bearbeiter = public.ich())   -- eigene Mandanten (Spalten direkt, wegen insert … returning)
   -- Mitarbeiterprofile (Admins/Agenturen) sind für alle lesbar,
   -- damit Namen/Avatare im Vorgangsverlauf angezeigt werden können.
   or rolle in ('admin', 'partner', 'agency')
@@ -156,13 +156,13 @@ create policy user_insert on public."user" for insert to authenticated with chec
 );
 
 create policy user_update on public."user" for update to authenticated
-using (public.ist_admin() or id = public.ich() or public.ist_mein_mandant(id))
+using (public.ist_admin() or id = public.ich() or (public.ist_agentur() and bearbeiter = public.ich()))
 with check (public.ist_admin() or id = public.ich() or (rolle = 'client' and bearbeiter = public.ich()));
 
 create policy user_delete on public."user" for delete to authenticated using (
   public.ist_admin()
   or id = public.ich()
-  or (public.ist_mein_mandant(id) and rolle = 'client')
+  or (public.ist_agentur() and bearbeiter = public.ich() and rolle = 'client')
 );
 
 -- Geschützte Felder: Rolle, Login-Verknüpfung und Bearbeiter darf nur ein Admin ändern.
@@ -194,18 +194,26 @@ for each row execute function public.user_schutz();
 -- ---------------------------------------------------------------------
 -- 3. vorgang
 -- ---------------------------------------------------------------------
-create policy vorgang_select on public.vorgang for select to authenticated
-using (public.darf_vorgang(id));
+create policy vorgang_select on public.vorgang for select to authenticated using (
+  public.ist_admin() or "user" = public.ich() or created_by = public.ich()
+  or bearbeiter = public.ich() or public.ist_mein_mandant("user")
+);
 
 create policy vorgang_insert on public.vorgang for insert to authenticated with check (
   public.ist_admin()
   or (public.ist_agentur() and (bearbeiter = public.ich() or public.ist_mein_mandant("user")))
-  or "user" = public.ich()                      -- Mandant legt eigenen Vorgang an
+  or (created_by = public.ich() and ("user" is null or "user" = public.ich()))  -- Mandant legt eigenen Vorgang an
 );
 
 create policy vorgang_update on public.vorgang for update to authenticated
-using (public.darf_vorgang(id))
-with check (public.darf_vorgang(id));
+using (
+  public.ist_admin() or "user" = public.ich() or created_by = public.ich()
+  or bearbeiter = public.ich() or public.ist_mein_mandant("user")
+)
+with check (
+  public.ist_admin() or "user" = public.ich() or created_by = public.ich()
+  or bearbeiter = public.ich() or public.ist_mein_mandant("user")
+);
 
 -- Mandanten dürfen Vorgänge nicht löschen
 create policy vorgang_delete on public.vorgang for delete to authenticated using (

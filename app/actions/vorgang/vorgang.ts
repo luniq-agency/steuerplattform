@@ -2,6 +2,7 @@
 
 import { Vorgang, Vorgangaufgabe, Vorgangupdate } from '@/app/types/vorgang';
 import { createClient } from '@/app/utils/supabase/server';
+import { aenderungenBeschreiben, ichLaden, verlaufEintragen } from '@/app/utils/vorgang/verlauf';
 
 // CREATE
 export async function putVorgang(payload: Partial<Vorgang>): Promise<Vorgang> {
@@ -21,6 +22,8 @@ export async function putVorgangAufgabe(payload: Partial<Vorgangaufgabe>): Promi
     console.error('putVorgangAufgabe:', error);
     throw new Error(error?.message ?? 'Eintrag konnte nicht gespeichert werden.');
   }
+  const ich = await ichLaden(supabase);
+  if (ich) await verlaufEintragen(supabase, ich, Number(data.vorgang), `${ich.name} hat die Aufgabe „${data.name}“ erstellt.`);
   return data;
 }
 
@@ -72,12 +75,45 @@ export async function fetchVorgangUpdates(id: number): Promise<Vorgangupdate[]> 
 }
 
 // UPDATE
+// Felder, die nur technisch sind und keinen Verlaufseintrag auslösen
+const OHNE_VERLAUF = new Set(['last_updated', 'opened_advact', 'opened_client']);
+
+/**
+ * Vorgang ändern. Jede inhaltliche Änderung (Status, Bearbeiter, Frist, Titel …)
+ * wird automatisch im Verlauf erfasst.
+ * `verlauf: false` nur verwenden, wenn der Aufrufer selbst einen eigenen Eintrag schreibt.
+ */
 export async function patchVorgang(
   payload: Partial<Vorgang>,
-  id: string | number
+  id: string | number,
+  optionen: { verlauf?: boolean } = {}
 ): Promise<Vorgang> {
   const supabase = await createClient();
-  const { data } = await supabase.from('vorgang').update(payload).select().eq('id', id).single();
+  const mitVerlauf =
+    optionen.verlauf !== false && Object.keys(payload).some((k) => !OHNE_VERLAUF.has(k));
+
+  const { data: alt } = mitVerlauf
+    ? await supabase.from('vorgang').select().eq('id', id).maybeSingle()
+    : { data: null };
+
+  const { data, error } = await supabase
+    .from('vorgang')
+    .update({ last_updated: new Date(), ...payload })
+    .eq('id', id)
+    .select()
+    .single();
+  if (error || !data) {
+    console.error('patchVorgang:', error);
+    throw new Error(error?.message ?? 'Der Vorgang konnte nicht gespeichert werden.');
+  }
+
+  if (mitVerlauf && alt) {
+    const ich = await ichLaden(supabase);
+    if (ich) {
+      const eintraege = await aenderungenBeschreiben(supabase, ich, alt, payload);
+      for (const e of eintraege) await verlaufEintragen(supabase, ich, Number(id), e.text, e.dokumente);
+    }
+  }
   return data;
 }
 
@@ -86,12 +122,36 @@ export async function patchVorgangAufgabe(
   id: string | number
 ): Promise<Vorgangaufgabe> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data: alt } = await supabase.from('vorgang_aufgabe').select().eq('id', id).maybeSingle();
+  const { data, error } = await supabase
     .from('vorgang_aufgabe')
     .update(payload)
-    .select()
     .eq('id', id)
+    .select()
     .single();
+  if (error || !data) {
+    console.error('patchVorgangAufgabe:', error);
+    throw new Error(error?.message ?? 'Die Aufgabe konnte nicht gespeichert werden.');
+  }
+
+  const ich = await ichLaden(supabase);
+  if (ich && alt) {
+    const vorgangId = Number(data.vorgang);
+    if ('erledigt' in payload && !!alt.erledigt !== !!data.erledigt) {
+      await verlaufEintragen(
+        supabase,
+        ich,
+        vorgangId,
+        data.erledigt
+          ? `${ich.name} hat die Aufgabe „${data.name}“ erledigt.`
+          : `${ich.name} hat die Aufgabe „${data.name}“ wieder geöffnet.`
+      );
+    }
+    if ('name' in payload && alt.name !== data.name) {
+      await verlaufEintragen(supabase, ich, vorgangId, `${ich.name} hat die Aufgabe „${alt.name}“ in „${data.name}“ umbenannt.`);
+    }
+    await supabase.from('vorgang').update({ last_updated: new Date() }).eq('id', vorgangId);
+  }
   return data;
 }
 

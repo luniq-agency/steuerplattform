@@ -90,10 +90,14 @@ export default function TaskEditor({ task }: Props) {
     if (!task || !userProfile) return;
     if (task.status != 'neu') return;
     const setOpened = async () => {
-      await patchVorgang({ status: 'in_bearbeitung' }, task.id)
+      try {
+        await patchVorgang({ status: 'in_bearbeitung' }, task.id); // schreibt „hat den Vorgang geöffnet“ in den Verlauf
+        setUpdates(await fetchVorgangUpdates(task.id));
+      } catch (err) {
+        console.error('Vorgang konnte nicht geöffnet werden:', err);
+      }
     }
     setOpened()
-    console.log('Status:', 'geöffnet')
   }, [task, userProfile])
 
   // HELPERS
@@ -121,7 +125,7 @@ export default function TaskEditor({ task }: Props) {
             {formatDateWithTime(item.created_at)}
           </span>
         </Row>
-        <span className="text-s">{item.body}</span>
+        <span className="text-s" style={{ whiteSpace: 'pre-line' }}>{item.body}</span>
       </Column>
     );
   };
@@ -160,7 +164,8 @@ export default function TaskEditor({ task }: Props) {
 
     try {
       await putVorgangUpdate({ body, created_by: userProfile.id, vorgang: task.id });
-      await patchVorgang({ ...vorgangAenderung, last_updated: new Date() }, task.id);
+      // eigener Eintrag wurde oben geschrieben – keinen zweiten erzeugen
+      await patchVorgang({ ...vorgangAenderung, last_updated: new Date() }, task.id, { verlauf: false });
 
       // Neuen Bearbeiter informieren
       if (updateType === 'transfer' && updateTarget) {

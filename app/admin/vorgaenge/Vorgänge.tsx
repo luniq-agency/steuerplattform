@@ -135,7 +135,7 @@ export default function Vorgänge() {
             {formatDateWithTime(item.created_at)}
           </span>
         </Row>
-        <span className="text-s">{item.body}</span>
+        <span className="text-s" style={{ whiteSpace: 'pre-line' }}>{item.body}</span>
       </Column>
     );
   };
@@ -156,9 +156,14 @@ export default function Vorgänge() {
         const link = await uploadLinkSenden(Number(selectedVorgang.user ?? selectedVorgang.created_by), selectedVorgang.id, message);
         if (link.error) toast.current?.show({ severity: 'warn', summary: 'Upload-Link nicht gesendet', detail: link.error });
       }
-      const [aufgabenRes, res] = await Promise.all([fetchVorgangAufgaben(selectedVorgang.id), fetchVorgangById(selectedVorgang.id)]);
+      const [aufgabenRes, res, updateRes] = await Promise.all([
+        fetchVorgangAufgaben(selectedVorgang.id),
+        fetchVorgangById(selectedVorgang.id),
+        fetchVorgangUpdates(selectedVorgang.id),
+      ]);
       setSelectedVorgang(res);
       setAufgaben(aufgabenRes);
+      setUpdates(updateRes);
       setCreating(false);
       setName('');
     } catch (err) {
@@ -187,7 +192,7 @@ export default function Vorgänge() {
       };
       const vor = await putVorgang(payload);
       await putVorgangUpdate({
-        body: `${userProfile?.vorname} ${userProfile?.nachname} hat die Aufgabe erstellt.`,
+        body: `${userProfile?.vorname} ${userProfile?.nachname} hat den Vorgang erstellt.`,
         created_by: userProfile?.id,
         vorgang: vor.id,
       });
@@ -219,6 +224,7 @@ export default function Vorgänge() {
     // 2. Im Hintergrund speichern, bei Fehler zurücksetzen
     try {
       await patchVorgangAufgabe({ erledigt }, a.id);
+      setUpdates(await fetchVorgangUpdates(a.vorgang));
     } catch (err) {
       console.error('Aufgabe konnte nicht gespeichert werden:', err);
       setAufgaben((prev) => prev.map((x) => (x.id === a.id ? { ...x, erledigt: !erledigt } : x)));
@@ -259,11 +265,23 @@ export default function Vorgänge() {
 
   const markVorgangComplete = async () => {
     if (!selectedVorgang) return;
-    await patchVorgang({ status: 'geschlossen', }, selectedVorgang?.id);
-    const res = await fetchVorgangById(selectedVorgang.id);
-    setSelectedVorgang(res);
-    const resVorgang = await fetchVorgaengeAll();
-    setTasks(resVorgang);
+    try {
+      await patchVorgang({ status: 'geschlossen' }, selectedVorgang.id); // Verlauf: „hat den Vorgang abgeschlossen“
+      const [res, resVorgang, updateRes] = await Promise.all([
+        fetchVorgangById(selectedVorgang.id),
+        fetchVorgaengeAll(),
+        fetchVorgangUpdates(selectedVorgang.id),
+      ]);
+      setSelectedVorgang(res);
+      setTasks(resVorgang);
+      setUpdates(updateRes);
+    } catch (err) {
+      toast.current?.show({
+        severity: 'error',
+        summary: 'Nicht gespeichert',
+        detail: err instanceof Error ? err.message : 'Unbekannter Fehler',
+      });
+    }
   }
 
   const selectVorgang = async (v: Vorgang) => {
@@ -286,24 +304,26 @@ export default function Vorgänge() {
   // CHECKS
   const vorgangValid = titel && selectedClient && kategorie;
 
-  const profilId = userProfile?.id;
-  const profilName = `${userProfile?.vorname ?? ''} ${userProfile?.nachname ?? ''}`.trim();
   useEffect(() => {
-    if (!selectedVorgang) return;
-    const changeVorgang = async () => {
-      if (selectedVorgang.status == 'neu') try {
-        await patchVorgang({ last_updated: new Date(), status: 'in_bearbeitung' }, selectedVorgang?.id)
-        const res = await fetchVorgangById(selectedVorgang.id);
+    if (!selectedVorgang || selectedVorgang.status != 'neu') return;
+    const vorgangOeffnen = async () => {
+      try {
+        // patchVorgang schreibt „… hat den Vorgang geöffnet.“ in den Verlauf
+        await patchVorgang({ status: 'in_bearbeitung' }, selectedVorgang.id);
+        const [res, resVorgang, updateRes] = await Promise.all([
+          fetchVorgangById(selectedVorgang.id),
+          fetchVorgaengeAll(),
+          fetchVorgangUpdates(selectedVorgang.id),
+        ]);
         setSelectedVorgang(res);
-        const resVorgang = await fetchVorgaengeAll();
         setTasks(resVorgang);
-        await putVorgangUpdate({ body: `${profilName} hat die Aufgabe geöffnet.`, created_by: profilId, vorgang: selectedVorgang.id })
+        setUpdates(updateRes);
       } catch (err) {
         console.log(err);
       }
     }
-    changeVorgang();
-  }, [selectedVorgang, profilId, profilName])
+    vorgangOeffnen();
+  }, [selectedVorgang])
 
   // SELECTED
   const assignee = users.find((u) => u.id == selectedVorgang?.bearbeiter);

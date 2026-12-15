@@ -199,6 +199,22 @@ export default function UploadClient({ token, vorname, emailHinweis, nachricht, 
           >
             Andere E-Mail-Adresse eingeben
           </button>
+          <button
+            disabled={laeuft}
+            onClick={async () => {
+              setFehler('');
+              setLaeuft(true);
+              const res = await uploadCodeAnfordern(token, email);
+              setLaeuft(false);
+              if (res.error) return setFehler(res.error);
+              setHinweis(res.hinweis ?? '');
+              setCode('');
+            }}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
+            type="button"
+          >
+            Code erneut senden
+          </button>
         </form>
       )}
 
