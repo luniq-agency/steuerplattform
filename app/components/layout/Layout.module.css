@@ -13,6 +13,7 @@
 }
 
 .dashboardContainerHeader {
+  align-items: center;
   border-bottom: 1px solid var(--border-color);
   display: flex;
   flex-direction: row;
@@ -57,5 +58,27 @@
   .grid {
     display: flex;
     flex-direction: column;
+  }
+
+  /* Karten/Felder im Raster nie breiter als der Bildschirm */
+  .grid > * {
+    max-width: 100%;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .dashboardContainer {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .dashboardContent {
+    padding: 1rem;
+  }
+
+  /* Kopfzeilen mit Titel + Buttons: umbrechen statt Buttons abzuschneiden */
+  .row {
+    flex-wrap: wrap;
+    min-width: 0;
   }
 }

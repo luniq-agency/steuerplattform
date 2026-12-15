@@ -54,7 +54,7 @@ export default function AgencyTable({ users }: Props) {
       <Column body={nameTemplate} header="Name" />
       <Column body={statusTemplate} header="Status" />
       <Column field="firma" header="Firma" />
-      <Column field="client_count" header="Kunden" />
+      <Column field="client_count" header="Mandanten" />
       <Column body={(rowData) => formatDate(rowData.created_at)} header="Angemeldet seit" />
     </DataTable>
   );

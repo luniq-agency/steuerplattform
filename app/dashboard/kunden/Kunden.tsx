@@ -57,8 +57,22 @@ export default function Kunden() {
   }
 
   const countryTemplate = (rowData: Kunde) => {
-    const country = LAENDER_SORTIERT.find((l) => l.code === rowData.land)
-    return <Row alignItems="center" gap={4}><img alt={country?.code} height={10} src={`/flaggen/${country?.code}.png` || ''} width={15} /><span>{country?.name}</span></Row>
+    // Ländercode kann groß („DE“) oder leer sein → sonst /flaggen/undefined.png (kaputtes Bild)
+    const code = (rowData.land ?? '').trim().toLowerCase();
+    const country = LAENDER_SORTIERT.find((l) => l.code === code);
+    if (!country) return <span>{rowData.land || '–'}</span>;
+    return (
+      <Row alignItems="center" gap={4}>
+        <img
+          alt=""
+          height={10}
+          onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+          src={`/flaggen/${country.code}.png`}
+          width={15}
+        />
+        <span>{country.name}</span>
+      </Row>
+    );
   }
 
   // ACTIONS

@@ -45,7 +45,7 @@ export default function AgencySidebar() {
           </Row>
         </div>
         <div className={styles.sidebarContent} style={{ flexGrow: 1 }}>
-          <AdminSidebarButton exact icon={Grid2X2} label="Dashboard" target="/agentur" />
+          <AdminSidebarButton exact icon={Grid2X2} label="Home" target="/agentur" />
           <DividerBlock height={1} />
           <label>
             <strong>Mandanten</strong>
@@ -70,7 +70,7 @@ export default function AgencySidebar() {
         </div>
       </div>
       <div className={styles.navbar}>
-        <AdminNavbarButton icon={Grid2X2} label="Dashboard" target="/agentur" />
+        <AdminNavbarButton icon={Grid2X2} label="Home" target="/agentur" />
         <AdminNavbarButton icon={CheckCheck} label="Mandanten" target="/agentur/mandanten" />
         <AdminNavbarButton icon={Users} label="Vorgänge" target="/agentur/vorgaenge" />
       </div>

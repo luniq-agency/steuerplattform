@@ -23,6 +23,11 @@ import { vergleiche } from '@/app/utils/vergleich';
 import { zielFuerRolle } from '@/app/utils/roles';
 import { Toast } from 'primereact/toast';
 import { invoicesLoadTeam } from '@/app/actions/invoice';
+import { rechnungenMitStripeAbgleichen } from '@/app/actions/stripeAbgleich';
+import FloatingContainer from '@/app/components/layout/FloatingContainer';
+import { saveInvoice, type InvoiceInput } from '@/app/actions/rechnung';
+import type { TempPosten } from '@/app/types/rechnung/Rechnungen';
+import { toDateString } from '@/app/utils/formats';
 
 const BERUF_OPTIONEN = [{ label: 'Alle Berufsstatus', value: '' }, ...job_categories];
 const OHNE_ANGABE = 'Ohne Angabe';
@@ -37,6 +42,21 @@ const monatKey = (d: Date | string) =>
 
 const BEZAHLT = ['bezahlt', 'paid'];
 
+// Team der ADVACT-Admins (Rechnungen werden darüber geladen)
+const ADVACT_TEAM = 7;
+
+// ---------- Testdaten (nur Entwicklung) ----------
+const TEST_LEISTUNGEN = [
+  { beschreibung: 'Erstellung Einkommensteuererklärung', einzelpreis: 249 },
+  { beschreibung: 'Laufende Buchhaltung (Monat)', einzelpreis: 89 },
+  { beschreibung: 'Beratungsgespräch (Stunde)', einzelpreis: 120 },
+  { beschreibung: 'Prüfung Steuerbescheid', einzelpreis: 59 },
+  { beschreibung: 'Lohnabrechnung pro Mitarbeiter', einzelpreis: 25 },
+];
+
+const zufall = <T,>(liste: T[]) => liste[Math.floor(Math.random() * liste.length)];
+const runden = (n: number) => Math.round(n * 100) / 100;
+
 interface Props {
   clients: User[];
   invoices?: Rechnung[];
@@ -45,6 +65,8 @@ interface Props {
 export default function Rechnungen({ clients, invoices = [] }: Props) {
   const { userProfile } = useAuth();
   const router = useRouter();
+
+  const isDev = process.env.NODE_ENV === 'development';
 
   // DATA
   const [rechnungen, setRechnungen] = useState<Rechnung[]>([]);
@@ -108,7 +130,7 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
     const summe = (liste: Rechnung[]) =>
       Math.round(liste.reduce((s, r) => s + (Number(r.betrag_gesamt) || 0), 0) * 100) / 100;
     const bezahlt = imBeruf.filter((r) => BEZAHLT.includes(String(r.status).toLowerCase()));
-    const offen = imBeruf.filter((r) => !BEZAHLT.includes(String(r.status).toLowerCase()));
+    const offen = imBeruf.filter((r) => !BEZAHLT.includes(String(r.status).toLowerCase()) && String(r.status) !== 'void');
     return {
       anzahl: imBeruf.length,
       gesamt: summe(imBeruf),
@@ -177,7 +199,7 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
     return {
       gesamt: summe(liste),
       bezahlt: summe(liste.filter((r) => BEZAHLT.includes(String(r.status).toLowerCase()))),
-      offen: summe(liste.filter((r) => !BEZAHLT.includes(String(r.status).toLowerCase()))),
+      offen: summe(liste.filter((r) => !BEZAHLT.includes(String(r.status).toLowerCase()) && String(r.status) !== 'void')),
     };
   }, [invoices, berufFilter, berufVon, vormonat]);
 
@@ -201,13 +223,139 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
   const zeitraum = monat ? monat.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }) : 'gesamt';
 
   // ACTIONS
+  const [debugLaeuft, setDebugLaeuft] = useState(false);
+
+  /** Legt eine Entwurfs-Rechnung mit zufälligen Posten im gewählten Monat an (nur Entwicklung). */
+  const debugInvoice = async () => {
+    if (!userProfile) return;
+    setDebugLaeuft(true);
+    try {
+      // Mandant (falls vorhanden) mit Adresse als Empfänger
+      const mandant = clients.length ? zufall(clients) : null;
+      const empfaenger = mandant
+        ? [mandant.vorname, mandant.nachname].filter(Boolean).join(' ') || mandant.firma || 'Testkunde'
+        : 'Testkunde';
+
+      // 1–3 zufällige Posten
+      const anzahl = 1 + Math.floor(Math.random() * 3);
+      const positions: TempPosten[] = Array.from({ length: anzahl }, (_, index) => {
+        const leistung = zufall(TEST_LEISTUNGEN);
+        const menge = 1 + Math.floor(Math.random() * 3);
+        return {
+          beschreibung: leistung.beschreibung,
+          einzelpreis: leistung.einzelpreis,
+          gesamtpreis: runden(leistung.einzelpreis * menge),
+          id: crypto.randomUUID(),
+          index,
+          menge,
+        };
+      });
+
+      const steuersatz = 0.19;
+      const netto = runden(positions.reduce((s, p) => s + p.gesamtpreis, 0));
+      const steuern = runden(netto * steuersatz);
+
+      // Rechnungsdatum im gewählten Monat (heute, falls aktueller Monat)
+      const heute = new Date();
+      const basis = monat ?? heute;
+      const gleicherMonat = basis.getFullYear() === heute.getFullYear() && basis.getMonth() === heute.getMonth();
+      const rechnungsdatum = gleicherMonat ? heute : new Date(basis.getFullYear(), basis.getMonth(), 15);
+      const bezahlziel = new Date(rechnungsdatum.getFullYear(), rechnungsdatum.getMonth(), rechnungsdatum.getDate() + 14);
+
+      const stempel = `${toDateString(heute)?.replace(/-/g, '')}-${String(heute.getHours()).padStart(2, '0')}${String(heute.getMinutes()).padStart(2, '0')}${String(heute.getSeconds()).padStart(2, '0')}`;
+
+      const invoice: InvoiceInput & { kategorie: string } = {
+        betrag_gesamt: runden(netto + steuern),
+        betrag_netto: netto,
+        betrag_steuern: steuern,
+        bezahlziel: toDateString(bezahlziel),
+        created_by: userProfile.id,
+        empfaenger,
+        hausnummer: mandant?.hausnummer ?? '',
+        kategorie: 'rechnung',
+        kunde: null,
+        land: 'Deutschland',
+        mandant: mandant ? Number(mandant.id) : null,
+        ort: mandant?.ort ?? '',
+        plz: mandant?.plz ?? '',
+        rechnungsdatum: toDateString(rechnungsdatum),
+        rechnungsnummer: `TEST-${stempel}`,
+        status: 'entwurf',
+        steuersatz,
+        strasse: mandant?.strasse ?? '',
+        team: ADVACT_TEAM,
+      };
+
+      const res = await saveInvoice(invoice, positions);
+      if (res.error) throw new Error(res.error);
+
+      toast.current?.show({
+        severity: 'success',
+        summary: 'Testrechnung erstellt',
+        detail: `${invoice.rechnungsnummer} · ${empfaenger} · ${invoice.betrag_gesamt.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })}`,
+      });
+      setRechnungen(await invoicesLoadTeam(ADVACT_TEAM));
+    } catch (err) {
+      console.error('Testrechnung fehlgeschlagen:', err);
+      toast.current?.show({
+        severity: 'error',
+        summary: 'Testrechnung nicht erstellt',
+        detail: err instanceof Error ? err.message : 'Unbekannter Fehler',
+      });
+    } finally {
+      setDebugLaeuft(false);
+    }
+  };
+
+  const [abgleichLaeuft, setAbgleichLaeuft] = useState(false);
+
+  /** Zahlungs- und Versandstatus aller Stripe-Rechnungen übernehmen */
+  const stripeAbgleichen = async () => {
+    setAbgleichLaeuft(true);
+    try {
+      const res = await rechnungenMitStripeAbgleichen();
+      if (res.error) throw new Error(res.error);
+      toast.current?.show({
+        severity: 'success',
+        summary: 'Mit Stripe abgeglichen',
+        detail: `${res.importiert} neu importiert, ${res.geprueft} geprüft, ${res.aktualisiert} Zahlungsstatus und ${res.versendet} Versandstatus aktualisiert.`,
+        life: 8000,
+      });
+      // Stripe-Rechnungen ohne passenden Mandanten: nicht raten, sondern anzeigen
+      if (res.ohneMandant?.length) {
+        toast.current?.show({
+          severity: 'warn',
+          summary: `${res.ohneMandant.length} Rechnung(en) ohne Mandant nicht importiert`,
+          detail: res.ohneMandant.map((r) => `${r.nummer} (${r.kunde || r.email || 'unbekannt'})`).join(', ') +
+            ' – bitte Mandant mit dieser E-Mail anlegen oder die Stripe-Kunden-ID beim Mandanten hinterlegen.',
+          sticky: true,
+        });
+      }
+      setRechnungen(await invoicesLoadTeam(ADVACT_TEAM));
+    } catch (err) {
+      toast.current?.show({ severity: 'error', summary: 'Abgleich fehlgeschlagen', detail: err instanceof Error ? err.message : 'Unbekannter Fehler' });
+    } finally {
+      setAbgleichLaeuft(false);
+    }
+  };
+
+  const invoiceDeleted = async () => {
+    toast.current?.show({
+      severity: 'success',
+      summary: 'Rechnungen aktualisiert',
+      detail: 'Die Rechnungen wurde erfolgreich gelöscht.',
+    });
+    const invoiceRes = await invoicesLoadTeam(ADVACT_TEAM);
+    setRechnungen(invoiceRes);
+  }
+
   const successInvoices = async () => {
     toast.current?.show({
       severity: 'success',
       summary: 'Rechnungen aktualisiert',
       detail: 'Die Rechnungen wurden aktualisiert.',
     });
-    const invoiceRes = await invoicesLoadTeam(7);
+    const invoiceRes = await invoicesLoadTeam(ADVACT_TEAM);
     setRechnungen(invoiceRes);
   }
 
@@ -215,8 +363,9 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
 
   return (
     <div className="page-content">
+      <Toast ref={toast} />
       <Row alignItems="center" justifyContent="space-between">
-        <h1>Rechnungen</h1>
+        <h1>Einnahmen</h1>
         <Row alignItems="center" gap={8} width="fit-content">
           <IconButton icon={ChevronLeft} onClick={() => monatVerschieben(-1)} />
           <Calendar
@@ -234,6 +383,13 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
             onClick={() => setMonat(monat ? null : new Date())}
             size="small"
           />
+          <Button
+            disabled={abgleichLaeuft}
+            label={abgleichLaeuft ? 'Wird abgeglichen …' : 'Mit Stripe abgleichen'}
+            mode="tertiary"
+            onClick={stripeAbgleichen}
+            size="small"
+          />
           <Link href="/admin/rechnungen/neu">
             <Button icon={Plus} label="Neue Rechnung" mode="secondary" size="small" />
           </Link>
@@ -241,7 +397,7 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
       </Row>
       <DividerBlock height={1} />
       <Grid columns={4}>
-        <StatCard header={`Rechnungen ${zeitraum} (${stats.anzahl})`} mode="currency" value={stats.gesamt} vergleich={vergleich?.gesamt} />
+        <StatCard header={`Einnahmen ${zeitraum} (${stats.anzahl})`} mode="currency" value={stats.gesamt} vergleich={vergleich?.gesamt} />
         <StatCard header={`Bezahlt (${stats.bezahltAnzahl})`} mode="currency" value={stats.bezahlt} vergleich={vergleich?.bezahlt} />
         <StatCard header={`Offen (${stats.offenAnzahl})`} mode="currency" umgekehrt value={stats.offen} vergleich={vergleich?.offen} />
         <StatCard header={`Einkommen ${jahr}`} mode="currency" value={jahresWerte.umsatzJahr} vergleich={vergleichJahr} />
@@ -260,7 +416,16 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
         {filterAktiv && <Button label="Filter zurücksetzen" mode="tertiary" onClick={resetFilter} size="small" />}
       </Row>
       <DividerBlock height={1} />
-      <RechnungTable onSuccess={successInvoices} rechnungen={gefiltert} role="admin" />
+      <RechnungTable onDelete={invoiceDeleted} onSuccess={successInvoices} rechnungen={gefiltert} role="admin" />
+      {isDev &&
+        <FloatingContainer>
+          <Button
+            disabled={debugLaeuft}
+            label={debugLaeuft ? 'Wird erstellt …' : 'Testrechnung erstellen'}
+            onClick={debugInvoice}
+          />
+        </FloatingContainer>
+      }
     </div>
   );
 }

@@ -38,10 +38,27 @@ export async function putVorgangUpdate(payload: Partial<Vorgangupdate>): Promise
 }
 
 // READ
+/**
+ * Alle Vorgänge eines Mandanten: verknüpft (user) ODER selbst angelegt (created_by).
+ * Vorher nur created_by – Vorgänge, die Admin/Agentur für den Mandanten angelegt haben, fehlten.
+ */
 export async function fetchVorgaengeByClient(id: string | number): Promise<Vorgang[]> {
+  const nr = Number(id);
+  if (!Number.isInteger(nr) || nr <= 0) return [];
   const supabase = await createClient();
-  const { data } = await supabase.from('vorgang').select().eq('created_by', id);
-  return data || [];
+  const [verknuepft, erstellt] = await Promise.all([
+    supabase.from('vorgang').select().eq('user', nr),
+    supabase.from('vorgang').select().eq('created_by', nr),
+  ]);
+  if (verknuepft.error) console.error('fetchVorgaengeByClient (user):', verknuepft.error);
+  if (erstellt.error) console.error('fetchVorgaengeByClient (created_by):', erstellt.error);
+
+  // Zusammenführen ohne Doppelte, neueste zuerst
+  const alle = new Map<number, Vorgang>();
+  for (const v of [...(verknuepft.data ?? []), ...(erstellt.data ?? [])]) alle.set(Number(v.id), v);
+  return [...alle.values()].sort(
+    (a, b) => new Date(b.created_at as unknown as string).getTime() - new Date(a.created_at as unknown as string).getTime()
+  );
 }
 
 export async function fetchVorgangById(id: string | number): Promise<Vorgang> {
@@ -153,6 +170,35 @@ export async function patchVorgangAufgabe(
     await supabase.from('vorgang').update({ last_updated: new Date() }).eq('id', vorgangId);
   }
   return data;
+}
+
+/**
+ * Vorgang beim ersten Öffnen durch einen Bearbeiter auf „In Bearbeitung“ setzen.
+ * Atomar (nur wenn der Status noch „neu“ ist): mehrfaches Öffnen, doppelte Effekte oder
+ * zwei offene Tabs erzeugen so genau EINEN Verlaufseintrag. Mandanten lösen das nicht aus.
+ */
+export async function vorgangOeffnen(id: string | number): Promise<boolean> {
+  const supabase = await createClient();
+  const ich = await ichLaden(supabase);
+  if (!ich) return false;
+
+  const { data: profil } = await supabase.from('user').select('rolle').eq('id', ich.id).maybeSingle();
+  if (!profil || !['admin', 'partner', 'agency'].includes(String(profil.rolle))) return false;
+
+  const { data, error } = await supabase
+    .from('vorgang')
+    .update({ status: 'in_bearbeitung', last_updated: new Date() })
+    .eq('id', id)
+    .eq('status', 'neu')
+    .select('id');
+  if (error) {
+    console.error('vorgangOeffnen:', error);
+    return false;
+  }
+  if (!data?.length) return false; // schon geöffnet → kein Eintrag
+
+  await verlaufEintragen(supabase, ich, Number(id), `${ich.name} hat den Vorgang geöffnet.`);
+  return true;
 }
 
 // DELETE

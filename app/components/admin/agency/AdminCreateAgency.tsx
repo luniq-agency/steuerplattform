@@ -46,7 +46,7 @@ export default function AdminCreateAgency() {
         rolle: 'agency',
       };
       const created = await agentCreate(agencyPayload);
-      await sendEmail('agentur-einladung', created.email, {
+      await sendEmail('agentur-einladung', created.email ?? agentEmail, {
         NAME: agentVorname,
         URL: `${created.id}?code=${token}`,
       });

@@ -31,7 +31,7 @@ export async function GET(req: Request) {
     .select(
       'id, rechnungsnummer, betrag_gesamt, bezahlziel, mandant, stripe_invoice_id, erinnerung_anzahl, erinnerung_zuletzt'
     )
-    .in('status', ['open', 'ueberfaellig'])
+    .in('status', ['open', 'sent', 'overdue', 'ueberfaellig'])
     .lt('bezahlziel', heute)
     .not('stripe_invoice_id', 'is', null)
     .lt('erinnerung_anzahl', MAX_ERINNERUNGEN)
@@ -47,11 +47,11 @@ export async function GET(req: Request) {
 
   for (const r of rechnungen ?? []) {
     try {
-      // Aktuellen Stand bei Stripe prüfen (es gibt noch keinen Webhook)
+      // Aktuellen Stand bei Stripe prüfen (zusätzlich zum Webhook, falls ein Ereignis verloren ging)
       const inv = await stripe().invoices.retrieve(r.stripe_invoice_id);
 
       if (inv.status === 'paid') {
-        await supabaseAdmin.from('rechnung').update({ status: 'bezahlt' }).eq('id', r.id);
+        await supabaseAdmin.from('rechnung').update({ status: 'paid' }).eq('id', r.id);
         ergebnis.bezahlt++;
         continue;
       }
@@ -85,7 +85,7 @@ export async function GET(req: Request) {
       await supabaseAdmin
         .from('rechnung')
         .update({
-          status: 'ueberfaellig',
+          status: 'overdue',
           erinnerung_anzahl: anzahl,
           erinnerung_zuletzt: new Date().toISOString(),
         })

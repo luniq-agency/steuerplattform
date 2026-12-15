@@ -36,6 +36,9 @@ import CertificateFile from "@/app/components/documents/CertificateFile";
 import { Zertifikat } from "@/app/types/certificates";
 import { certificatesLoadUser, certificateUpdate } from "@/app/actions/certificates";
 import CertificateUploader from "@/app/components/certificates/CertificateUploader";
+import IbanInputLabel from '@/app/components/forms/IbanInputLabel';
+import { ibanNormalisieren } from '@/app/utils/iban';
+import { geburtsdatumFehler, mandantFehler } from '@/app/utils/validierung';
 
 interface Props {
   bearbeiter?: User | null;
@@ -84,18 +87,24 @@ export default function KundeDetailPage({ bearbeiter, user }: Props) {
   useEffect(() => {
     if (!user) return
     const fetchData = async () => {
-      const [docRes, folderRes, rechnungRes, ticketRes, zertRes] = await Promise.all([
+      // allSettled: schlägt ein Teil fehl, werden die übrigen Reiter trotzdem gefüllt
+      const [docRes, folderRes, rechnungRes, ticketRes, zertRes] = await Promise.allSettled([
         documentsLoadUser(user.id),
         foldersLoadUser(user.id),
         invoicesLoadUser(user.id),
         fetchVorgaengeByClient(user.id),
         certificatesLoadUser(user.id)
       ])
-      setDocs(docRes);
-      setFolders(folderRes);
-      setRechungen(rechnungRes);
-      setTickets(ticketRes);
-      setZertifikate(zertRes);
+      const wert = <T,>(r: PromiseSettledResult<T>, name: string, leer: T): T => {
+        if (r.status === 'fulfilled') return r.value ?? leer;
+        console.error(`Kundenakte: ${name} konnte nicht geladen werden`, r.reason);
+        return leer;
+      };
+      setDocs(wert(docRes, 'Dokumente', []));
+      setFolders(wert(folderRes, 'Ordner', []));
+      setRechungen(wert(rechnungRes, 'Rechnungen', []));
+      setTickets(wert(ticketRes, 'Vorgänge', []));
+      setZertifikate(wert(zertRes, 'Zertifikate', []));
     }
     fetchData()
   }, [user])
@@ -106,6 +115,7 @@ export default function KundeDetailPage({ bearbeiter, user }: Props) {
   const [email, setEmail] = useState(user?.email || '');
   const [familienstand, setFamilienstand] = useState(user?.familienstand || 'single');
   const [geburtsdatum, setGeburtsdatum] = useState<Date | null>(user?.geburtsdatum ? new Date(user.geburtsdatum) : null);
+  const [geburtsdatumUngueltig, setGeburtsdatumUngueltig] = useState(false);
   const [hausnummer, setHausnummer] = useState(user?.hausnummer || '');
   const [iban, setIban] = useState(user?.iban || '');
   const [kinder, setKinder] = useState(user?.kinder ?? 0);
@@ -128,6 +138,15 @@ export default function KundeDetailPage({ bearbeiter, user }: Props) {
 
   // ACTIONS
   const saveClient = async () => {
+    // Pflichtfelder & Formate prüfen (Name, E-Mail, Steuer-ID, IBAN, Geburtsdatum)
+    const pruefung = [
+      ...mandantFehler({ vorname, nachname, email, steuer_id: steuerId, iban, kinder, geburtsdatum: toDateString(geburtsdatum) }, { neu: false }),
+      ...(geburtsdatumUngueltig ? ['Das Geburtsdatum ist ungültig.'] : []),
+    ];
+    if (pruefung.length) {
+      toast.current?.show({ severity: 'error', summary: 'Bitte Angaben prüfen', detail: pruefung.join(' '), life: 8000 });
+      return;
+    }
     setSaving(true);
     const payload = {
       beruf,
@@ -136,7 +155,7 @@ export default function KundeDetailPage({ bearbeiter, user }: Props) {
       familienstand,
       geburtsdatum: toDateString(geburtsdatum),
       hausnummer,
-      iban,
+      iban: ibanNormalisieren(iban) || null,
       kinder,
       nachname,
       notizen,
@@ -152,7 +171,7 @@ export default function KundeDetailPage({ bearbeiter, user }: Props) {
     toast.current?.show({
       severity: 'success',
       summary: 'Änderungen gespeichert',
-      detail: 'Der Kunde wurde erfolgreich aktualisiert.',
+      detail: 'Der Mandant wurde erfolgreich aktualisiert.',
     });
     setSaving(false);
   }
@@ -202,7 +221,7 @@ export default function KundeDetailPage({ bearbeiter, user }: Props) {
               <Grid columns={2} gap={16}>
                 <TextInputLabel label="Vorname" onChange={setVorname} value={vorname} />
                 <TextInputLabel label="Nachname" onChange={setNachname} value={nachname} />
-                <DatePicker label="Geburtsdatum" onChange={setGeburtsdatum} value={geburtsdatum} />
+                <DatePicker label="Geburtsdatum" onChange={setGeburtsdatum} onUngueltig={setGeburtsdatumUngueltig} pruefen={(d) => geburtsdatumFehler(d)} value={geburtsdatum} />
               </Grid>
             </AccordionTab>
             <AccordionTab header="Anschrift & Kontakt">
@@ -222,7 +241,7 @@ export default function KundeDetailPage({ bearbeiter, user }: Props) {
                 <TextInputLabel label="Beruf" onChange={setBeruf} value={beruf} />
                 <SelectLabel label="Familienstand" onChange={setFamilienstand} optionLabel="label" optionValue="value" options={family_options} value={familienstand} />
                 <NumberInputLabel label="Anzahl Kinder" onNumberChange={setKinder} numberValue={kinder} />
-                <TextInputLabel label="IBAN" onChange={setIban} value={iban} />
+                <IbanInputLabel onChange={setIban} value={iban} />
                 <TextInputLabel label="Steuer-ID" onChange={setSteuerId} value={steuerId} />
               </Grid>
             </AccordionTab>
@@ -236,12 +255,16 @@ export default function KundeDetailPage({ bearbeiter, user }: Props) {
         <TabPanel header="Vorgänge">
           <Row alignItems="center" justifyContent="space-between">
             <h2>Vorgänge</h2>
-            <Link href="/admin/vorgaenge/neu">
+            <Link href={`/admin/vorgaenge/neu?mandant=${user.id}`}>
               <Button icon={Plus} label="Neuer Vorgang" mode="tertiary" size="small" />
             </Link>
           </Row>
           <DividerBlock height={1} />
-          {tickets.length > 0 ? tickets.map((t, i) => <VorgangCard key={i} level="admin" vorgang={t} />) : <span>Bisher wurden noch keine Vorgänge für diesen Kunden angelegt.</span>}
+          {tickets.length > 0 ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {tickets.map((t) => <VorgangCard key={t.id} level="admin" vorgang={t} />)}
+            </div>
+          ) : <span>Für diesen Mandanten gibt es noch keine Vorgänge.</span>}
         </TabPanel>
         <TabPanel header="Dokumente">
           <Row alignItems="center" justifyContent="space-between">

@@ -63,3 +63,12 @@ for (const [name, v] of Object.entries(varianten)) {
   fs.writeFileSync(ziel, `/* Automatisch erzeugt von scripts/prime-theme.mjs – nicht von Hand ändern */\n${css}`);
   console.log(`✓ ${ziel}`);
 }
+
+// Schriftdateien mitkopieren – die Themes verweisen auf ./fonts/InterVariable*.woff2 (sonst 404)
+const fontQuelle = path.join('node_modules', 'primereact', 'resources', 'themes', 'lara-light-cyan', 'fonts');
+const fontZiel = path.join('public', 'themes', 'fonts');
+fs.mkdirSync(fontZiel, { recursive: true });
+for (const datei of fs.readdirSync(fontQuelle)) {
+  fs.copyFileSync(path.join(fontQuelle, datei), path.join(fontZiel, datei));
+  console.log(`✓ ${path.join(fontZiel, datei)}`);
+}

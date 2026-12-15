@@ -122,5 +122,5 @@ export async function registrationsLoadMonthly(): Promise<Registration[]> {
     .lte('created_at', monthEnd);
 
   if (error || !data) return [];
-  return data;
+  return data ?? [];
 }

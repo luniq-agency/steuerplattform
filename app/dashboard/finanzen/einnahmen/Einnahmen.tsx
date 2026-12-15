@@ -119,7 +119,7 @@ export default function Einnahmen() {
       <DividerBlock height={2} />
       <Row gap={16} style={{ opacity: statsLoading ? 0.5 : 1 }}>
         <StatCard
-          header={`Alle Rechnungen (${stats?.gesamt_anzahl ?? 0})`}
+          header={`Alle Einnahmen (${stats?.gesamt_anzahl ?? 0})`}
           icon={Euro}
           mode="currency"
           value={stats?.gesamt_summe ?? 0}

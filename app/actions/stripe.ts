@@ -13,6 +13,7 @@ import {
   type Adresse,
 } from '@/app/utils/stripe/helpers';
 import type { TempPosten } from '../types/rechnung/Rechnungen';
+import { berlinTag, heuteBerlin } from '@/app/utils/formats';
 
 export type AdminRechnungInput = {
   mandantId: number;
@@ -47,7 +48,7 @@ export async function adminCreateInvoice(
   const adminId = await adminPruefen(supabase);
   if (!adminId) return { error: 'Keine Berechtigung.' };
 
-  const positionen = input.positionen.filter((p) => p.beschreibung.trim() && p.gesamtpreis > 0);
+  const positionen = input.positionen.filter((p) => (p.beschreibung ?? '').trim() && p.gesamtpreis > 0);
   if (!positionen.length)
     return { error: 'Die Rechnung braucht mindestens einen Posten mit Betrag.' };
 
@@ -97,8 +98,8 @@ export async function adminCreateInvoice(
             amount: cents(p.gesamtpreis),
             description:
               p.menge === 1
-                ? p.beschreibung
-                : `${p.beschreibung} (${p.menge} × ${p.einzelpreis.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })})`,
+                ? (p.beschreibung ?? '')
+                : `${p.beschreibung ?? ''} (${p.menge} × ${p.einzelpreis.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })})`,
           });
         }
       }
@@ -113,7 +114,7 @@ export async function adminCreateInvoice(
         betrag_steuern: euro(final.total - final.subtotal),
         betrag_gesamt: euro(final.total),
         bezahlziel: final.due_date
-          ? new Date(final.due_date * 1000).toISOString().slice(0, 10)
+          ? berlinTag(new Date(final.due_date * 1000))
           : input.bezahlziel,
         created_by: adminId,
         empfaenger: `${mandant.vorname ?? ''} ${mandant.nachname ?? ''}`.trim(),
@@ -124,7 +125,7 @@ export async function adminCreateInvoice(
         ort: input.adresse.ort,
         land: 'DE',
         mandant: mandant.id,
-        rechnungsdatum: new Date().toISOString().slice(0, 10),
+        rechnungsdatum: heuteBerlin(),
         rechnungsnummer: final.number ?? '',
         status: 'open',
         steuersatz: input.steuersatz,

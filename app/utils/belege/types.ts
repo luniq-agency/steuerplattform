@@ -10,7 +10,7 @@ export type Beleg = {
   bezeichnung: string;
   created_at: Date;
   created_by: number;
-  datum: Date;
+  datum: string | Date | null; // Datenbank liefert "YYYY-MM-DD"
   id: number;
   preise_inklusive: boolean;
   rechnungsnummer: string;

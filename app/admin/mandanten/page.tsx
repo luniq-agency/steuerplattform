@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import Kunden from './Kunden';
 
 export const metadata: Metadata = {
-  title: 'Kunden | ADVACT',
+  title: 'Mandanten | ADVACT',
   description: '',
 };
 

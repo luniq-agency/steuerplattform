@@ -77,11 +77,11 @@ export default function ProfileEditor() {
   useEffect(() => {
     if (!user) return;
 
-    setEmail(user.email);
-    setNachname(user.nachname);
+    setEmail(user.email ?? '');
+    setNachname(user.nachname ?? '');
     setNotificationsApp(user.permission_notifications_push);
     setNotificationsEmail(user.permission_notifications_email);
-    setVorname(user.vorname);
+    setVorname(user.vorname ?? '');
   }, [user]);
 
   const notificationsChanged =

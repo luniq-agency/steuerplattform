@@ -1,4 +1,4 @@
-// Einnahmen, Ausgaben und Umsatz (vor Steuern) für einen Monat oder ein Jahr
+// Einnahmen, Ausgaben und Gewinn vor Steuern (Einnahmen − Ausgaben) für einen Monat oder ein Jahr
 import { Rechnung } from '@/app/types/rechnung/Rechnungen';
 import { Beleg } from '@/app/utils/belege/types';
 
@@ -9,7 +9,7 @@ export type FinanzKennzahlen = {
   einnahmenAnzahl: number;
   ausgaben: number; // netto
   ausgabenAnzahl: number;
-  umsatz: number; // Einnahmen − Ausgaben
+  gewinn: number; // Einnahmen − Ausgaben (vor Steuern)
 };
 
 type Series = { name: string; data: { x: string; y: number }[] };
@@ -75,7 +75,7 @@ export function finanzKennzahlen(
     einnahmenAnzahl: einImZeitraum.length,
     ausgaben: ausgabenSumme,
     ausgabenAnzahl: ausImZeitraum.length,
-    umsatz: runden(einnahmen - ausgabenSumme),
+    gewinn: runden(einnahmen - ausgabenSumme),
   };
 }
 
@@ -123,6 +123,6 @@ export function finanzVerlauf(
   return [
     reihe('Einnahmen', ein),
     reihe('Ausgaben', aus),
-    reihe('Umsatz', ein.map((v, i) => v - aus[i])),
+    reihe('Gewinn', ein.map((v, i) => v - aus[i])),
   ];
 }

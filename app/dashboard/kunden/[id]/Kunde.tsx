@@ -13,6 +13,7 @@ import { useAuth } from "@/app/context/AuthContext";
 import { Kunde } from "@/app/types/clients";
 import { Toast } from "primereact/toast";
 import { useRef, useState } from "react";
+import { kundeFehler } from '@/app/utils/validierung';
 
 interface Props {
     client: Kunde,
@@ -41,6 +42,12 @@ export default function KundeBearbeiten({ client }: Props) {
 
     // ACTIONS
     const createClient = async () => {
+        // Name Pflicht, E-Mail-Format prüfen
+        const pruefung = kundeFehler({ name, email }, { neu: true });
+        if (pruefung.length) {
+            toast.current?.show({ severity: 'error', summary: 'Bitte Angaben prüfen', detail: pruefung.join(' '), life: 8000 });
+            return;
+        }
         setSaving(true);
         const payload = {
             ansprechpartner,

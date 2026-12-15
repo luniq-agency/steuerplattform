@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { SelectLabel, TextInputLabel } from '../forms/FormElements';
 import { adminsLoadAll } from '@/app/actions/admin';
 import { UserSelect } from '../forms/Select';
+import { nachNachname } from '@/app/utils/users';
 
 export default function TaskCreator() {
   // DATA
@@ -28,7 +29,7 @@ export default function TaskCreator() {
       ...a,
       fullName: `${a.nachname}, ${a.vorname}`,
     }))
-    .sort((a: User, b: User) => a.nachname.localeCompare(b.nachname));
+    .sort(nachNachname);
 
   // INPUTS
   const [taskAssignee, setTaskAssignee] = useState('');

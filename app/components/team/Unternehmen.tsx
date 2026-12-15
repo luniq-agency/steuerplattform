@@ -13,6 +13,8 @@ import Row from '@/app/components/layout/Row';
 import { TextInputLabel } from '@/app/components/forms/FormElements';
 import { SelectLabel } from '@/app/components/inputs/select/SelectLabel';
 import SkeletonGrid from '@/app/components/ui/loading/SkeletonGrid';
+import IbanInputLabel from '@/app/components/forms/IbanInputLabel';
+import { ibanFehler } from '@/app/utils/iban';
 
 export default function Unternehmen() {
     const { refreshProfile, team } = useAuth();
@@ -75,6 +77,11 @@ export default function Unternehmen() {
     }
 
     const speichern = async () => {
+        const ibanProblem = ibanFehler(iban);
+        if (ibanProblem) {
+            toast.current?.show({ severity: 'error', summary: 'IBAN prüfen', detail: ibanProblem, life: 6000 });
+            return;
+        }
         setSpeichert(true);
         const res = await unternehmenSpeichern({
             team_name: name,
@@ -143,7 +150,7 @@ export default function Unternehmen() {
                     <TextInputLabel label="USt-IdNr." onChange={setUst} value={ust} />
                     <div />
                     <TextInputLabel label="Kontoinhaber" onChange={setKontoinhaber} value={kontoinhaber} />
-                    <TextInputLabel label="IBAN" onChange={setIban} value={iban} />
+                    <IbanInputLabel onChange={setIban} value={iban} />
                 </Grid>
             </DashboardContainer>
         </div>

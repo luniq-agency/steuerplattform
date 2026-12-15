@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/app/utils/supabase/server';
+import { ibanFehler, ibanNormalisieren } from '@/app/utils/iban';
 
 // Wer darf die Unternehmensdaten des Teams bearbeiten?
 const BEARBEITER_ROLLEN = ['Admin', 'Manager'];
@@ -60,7 +61,11 @@ export async function unternehmenSpeichern(werte: UnternehmenWerte): Promise<{ e
     daten[key] = typeof wert === 'string' ? wert.trim() || null : null;
   }
   if (!daten.team_name) return { error: 'Bitte einen Firmennamen angeben.' };
-  if (daten.iban) daten.iban = daten.iban.replace(/\s/g, '').toUpperCase();
+  if (daten.iban) {
+    const problem = ibanFehler(daten.iban);
+    if (problem) return { error: `IBAN: ${problem}` };
+    daten.iban = ibanNormalisieren(daten.iban);
+  }
   if (daten.ust) daten.ust = daten.ust.replace(/\s/g, '').toUpperCase();
 
   const supabase = await createClient();

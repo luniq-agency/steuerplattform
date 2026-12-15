@@ -13,7 +13,6 @@ import { useRouter } from 'next/navigation';
 import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
 import { UserAvatarOther } from '@/app/components/UserAvatar';
-import { clientUpdate } from '@/app/actions/clients';
 import { Dialog } from 'primereact/dialog';
 import { userUpdate } from '@/app/actions/users';
 import { useAuth } from '@/app/context/AuthContext';
@@ -79,7 +78,7 @@ export default function ClientTable({ bearbeiter, clients, search }: Props) {
     toast.current?.show({
       severity: 'success',
       summary: 'Profil aktualisiert',
-      detail: 'Das Profil des Kunden wurde aktualisiert.',
+      detail: 'Das Profil des Mandanten wurde aktualisiert.',
     });
   };
 
@@ -150,10 +149,8 @@ export default function ClientTable({ bearbeiter, clients, search }: Props) {
 
     try {
       await Promise.all(
-        selectedClients.map((client) => {
-          clientUpdate({ bearbeiter: transferTarget.id }, client.client_profile);
-          userUpdate({ bearbeiter: transferTarget.id }, client.id);
-        })
+        // Bearbeiter am Mandanten-Profil ändern (vorher wurden die Aufrufe nicht abgewartet)
+        selectedClients.map((client) => userUpdate({ bearbeiter: transferTarget.id }, client.id))
       );
       setTransferring(false);
       setSelectedClients([]);
@@ -171,7 +168,7 @@ export default function ClientTable({ bearbeiter, clients, search }: Props) {
     <>
       <Toast ref={toast} />
       <Dialog
-        header="Kunden zuweisen"
+        header="Mandanten zuweisen"
         onHide={() => setTransferring(false)}
         style={{ maxWidth: 400, width: '100%' }}
         visible={transferring}
@@ -193,14 +190,14 @@ export default function ClientTable({ bearbeiter, clients, search }: Props) {
           </div>
           <Button
             disabled={!transferTarget || selectedClients.length === 0}
-            label="Kunden zuweisen"
+            label="Mandanten zuweisen"
             onClick={transferClients}
           />
         </div>
       </Dialog>
       <div>
         {selectedClients.length >= 1 && bearbeiter && (
-          <Button label="Kunden zuweisen" onClick={() => setTransferring(true)} />
+          <Button label="Mandanten zuweisen" onClick={() => setTransferring(true)} />
         )}
         <DataTable
           currentPageReportTemplate="{first} bis {last} von {totalRecords} Kunden"

@@ -14,7 +14,7 @@ import { vorgang_status } from '@/app/constants/status/vorgaenge';
 import { Dialog } from 'primereact/dialog';
 import Column from '../layout/Column';
 import DetailField from '../forms/DetailField';
-import { formatDate } from '@/app/utils/formats';
+import { berlinTag, formatDate, heuteBerlin } from '@/app/utils/formats';
 import Grid from '../layout/Grid';
 import StatusTag from '../status/StatusTag';
 import { status_options } from '@/app/constants/status';
@@ -48,8 +48,9 @@ const tagKey = (d: Date) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 const vorgangKey = (v: Vorgang, ansicht: KalenderAnsicht): string | null => {
-    if (ansicht === 'faellig') return v.due_date ? String(v.due_date).slice(0, 10) : null;
-    return v.created_at ? tagKey(new Date(v.created_at)) : null;
+    // Tage in deutscher Zeit (ein Vorgang um 00:30 Uhr gehört nicht zum Vortag)
+    if (ansicht === 'faellig') return berlinTag(v.due_date as string | Date | null);
+    return berlinTag(v.created_at as string | Date | null);
 };
 
 function rasterTage(monat: Date): Date[] {
@@ -71,7 +72,7 @@ export default function VorgangKalender({
     vorgaenge,
     users = [],
     onSelect,
-    linkPrefix = '/agentur/vorgaenge',
+    linkPrefix = 'agentur', // Bereich: 'admin' oder 'agentur' → /<bereich>/vorgaenge/<id>
     defaultAnsicht = 'faellig',
     showAnsichtToggle = true,
     maxProTag = 3,
@@ -87,7 +88,7 @@ export default function VorgangKalender({
     // STATES
     const [visible, setVisible] = useState(false);
 
-    const heute = tagKey(new Date());
+    const heute = heuteBerlin();
     const tage = useMemo(() => rasterTage(monat), [monat]);
 
     const proTag = useMemo(() => {

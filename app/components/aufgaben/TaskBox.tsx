@@ -1,4 +1,4 @@
-import { formatDate } from '@/app/utils/formats';
+import { formatDate, berlinTag, heuteBerlin } from '@/app/utils/formats';
 import Link from 'next/link';
 import styles from './Tasks.module.css';
 import { priority_options, task_status } from '@/app/constants/Constants';
@@ -18,7 +18,7 @@ export default function TaskBox({ task, users }: Props) {
   const assignee = users.find((t) => t.id === task.assignee);
   const client = users.find((c) => c.id === task.user);
 
-  const isOverdue = task.due_date && new Date(task.due_date) < new Date();
+  const isOverdue = !!task.due_date && (berlinTag(task.due_date as string | Date) ?? '') < heuteBerlin();
   const status = task_status.find((t) => t.value === task.status);
 
   const priority = priority_options.find((p) => p.value === task.priority);

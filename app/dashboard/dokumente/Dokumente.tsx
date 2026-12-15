@@ -6,14 +6,14 @@ import DocumentUploader from '../../components/documents/DocumentUploader';
 import DocumentExplorer from '../../components/documents/DocumentExplorer';
 import { useEffect, useState } from 'react';
 import { Dialog } from 'primereact/dialog';
-import { documentDelete, documentsLoadUser, fetchDocsByTeam } from '@/app/actions/documents';
+import { documentDelete, documentsLoadUser } from '@/app/actions/documents';
 import { foldersLoadUser } from '@/app/actions/folders';
 import DocumentPreviewer from '../../components/documents/DocumentPreviewer';
 import SkeletonGrid from '../../components/ui/loading/SkeletonGrid';
 import { Dokument, DokumentOrdner } from '@/app/types/docs';
 
 export default function Dokumente() {
-  const { team, user, userProfile } = useAuth();
+  const { userProfile } = useAuth();
 
   // STATES
   const [inspecting, setInspecting] = useState(false);
@@ -26,19 +26,24 @@ export default function Dokumente() {
   const [selectedFolder, setSelectedFolder] = useState<DokumentOrdner | null>(null);
 
   // INIT
+  // Vorher: wartete zusätzlich auf das Team (zweite Ladestufe) und lud nach dem Upload eine andere Liste.
+  // Jetzt: sofort mit der Profil-ID laden – dieselbe Liste wie nach einem Upload.
+  const profilId = userProfile?.id;
   useEffect(() => {
-    if (!userProfile || !team) return;
+    if (!profilId) return;
     const fetchData = async () => {
-      const [folderRes, docRes] = await Promise.all([
-        foldersLoadUser(userProfile.id),
-        fetchDocsByTeam(team.id),
-      ]);
-      setFolders(folderRes);
-      setDocuments(docRes);
-      setLoading(false);
+      try {
+        const [folderRes, docRes] = await Promise.all([foldersLoadUser(profilId), documentsLoadUser(profilId)]);
+        setFolders(folderRes ?? []);
+        setDocuments(docRes);
+      } catch (err) {
+        console.error('Dokumente konnten nicht geladen werden:', err);
+      } finally {
+        setLoading(false);
+      }
     };
     fetchData();
-  }, [userProfile, team]);
+  }, [profilId]);
 
   // ACTIONS
   const docDelete = async () => {

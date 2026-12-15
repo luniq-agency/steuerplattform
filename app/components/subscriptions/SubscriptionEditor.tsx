@@ -15,7 +15,8 @@ import {
   type AboRechnung,
 } from '@/app/actions/finance/abos';
 import { subscriptionsLoad } from '@/app/actions/subscriptions/subscriptions';
-import { usersLoadByRole } from '@/app/actions/users';
+import { mandantenFuerAuswahl } from '@/app/actions/users';
+import { nachNachname, nameListe } from '@/app/utils/users';
 import Button from '@/app/components/buttons/Button';
 import { IconButton } from '@/app/components/buttons/IconButton';
 import RechnungspostenTabelle from '@/app/components/clients/rechnungen/RechnungspostenTabelle';
@@ -90,7 +91,7 @@ export default function SubscriptionEditor({ abo, header = 'Neues Abonnement' }:
 
   // INIT
   useEffect(() => {
-    usersLoadByRole('client').then(setMandanten);
+    mandantenFuerAuswahl().then(setMandanten).catch(() => setMandanten([]));
     subscriptionsLoad().then(setVorlagen).catch(() => setVorlagen([]));
     if (aboId) fetchAboRechnungen(aboId).then(setRechnungen);
   }, [aboId]);
@@ -108,9 +109,9 @@ export default function SubscriptionEditor({ abo, header = 'Neues Abonnement' }:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mandant?.id]);
 
-  const mandantenOptionen = mandanten
-    .map((m) => ({ ...m, fullName: `${m.nachname ?? ''}, ${m.vorname ?? ''}` }))
-    .sort((a, b) => (a.nachname ?? '').localeCompare(b.nachname ?? ''));
+  const mandantenOptionen = [...mandanten]
+    .sort(nachNachname)
+    .map((m) => ({ ...m, fullName: m.email ? `${nameListe(m)} (${m.email})` : nameListe(m) }));
 
   // CALCULATIONS
   const netto = positions.reduce((sum, p) => sum + p.gesamtpreis, 0);
@@ -121,7 +122,7 @@ export default function SubscriptionEditor({ abo, header = 'Neues Abonnement' }:
     !!selectedMandant &&
     !!bezeichnung.trim() &&
     !!email.trim() &&
-    positions.some((p) => p.beschreibung.trim() && p.gesamtpreis > 0);
+    positions.some((p) => (p.beschreibung ?? '').trim() && p.gesamtpreis > 0);
 
   // VORLAGE: füllt Bezeichnung und einen Posten mit dem Nettopreis
   const vorlageWaehlen = (id: string) => {

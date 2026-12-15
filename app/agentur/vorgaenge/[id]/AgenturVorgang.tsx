@@ -8,7 +8,8 @@ import DividerBlock from "@/app/components/DividerBlock";
 import { TextAreaLabel } from "@/app/components/forms/FormElements";
 import Column from "@/app/components/layout/Column";
 import Row from "@/app/components/layout/Row";
-import { Vorgang } from "@/app/types/vorgang";
+import { Vorgang, Vorgangupdate } from "@/app/types/vorgang";
+import { User } from "@/app/types/Database";
 import { Files } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Dialog } from "primereact/dialog";
@@ -17,10 +18,12 @@ import { Toast } from "primereact/toast";
 import { useRef, useState } from "react";
 
 interface Props {
+    updates?: Vorgangupdate[];
+    users?: User[];
     vorgang: Vorgang;
 }
 
-export default function AgenturVorgang({ vorgang }: Props) {
+export default function AgenturVorgang({ updates, users, vorgang }: Props) {
     const router = useRouter();
     const op = useRef<OverlayPanel | null>(null);
     const toast = useRef<Toast | null>(null);
@@ -103,7 +106,7 @@ export default function AgenturVorgang({ vorgang }: Props) {
                 <Button label="Aktionen" mode="secondary" onClick={(e) => op.current?.toggle(e)} size="small" />
             </Row>
             <DividerBlock height={1} />
-            <TaskEditor task={vorgang} />
+            <TaskEditor initialUpdates={updates} initialUsers={users} key={updates?.length ?? 0} task={vorgang} />
         </div>
     );
 }

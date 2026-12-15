@@ -18,7 +18,7 @@ import { LAENDER_SORTIERT } from "@/app/constants/countries";
 import { useAuth } from "@/app/context/AuthContext";
 import { Kunde } from "@/app/types/clients";
 import { User } from "@/app/types/Database";
-import { formatCurrency, parseDate, toDateString } from "@/app/utils/formats";
+import { formatCurrency, parseDate, toDateString, heuteBerlin } from "@/app/utils/formats";
 import { Plus, Trash } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Toast } from "primereact/toast";
@@ -141,9 +141,9 @@ export default function BelegEditor({ admin = false, beleg, header = 'Neue Ausga
         }
         fetchPosten();
         setBezeichnung(beleg.bezeichnung || '');
-        setRechnungsdatum(beleg.datum || '');
+        setRechnungsdatum(parseDate(beleg.datum));
         setRechnungsnummer(beleg.rechnungsnummer || '');
-        setPreiseInklusive(beleg.preise_inklusive || true);
+        setPreiseInklusive(beleg.preise_inklusive ?? true);
         setStatus(beleg.status || 'draft');
     }, [beleg])
 
@@ -164,7 +164,7 @@ export default function BelegEditor({ admin = false, beleg, header = 'Neue Ausga
             betrag_gesamt: brutto,
             bezeichnung,
             created_by: userProfile.id,
-            datum: rechnungsdatum || new Date(),
+            datum: toDateString(rechnungsdatum) ?? heuteBerlin(),
             rechnungsnummer,
             status,
             steuersatz,

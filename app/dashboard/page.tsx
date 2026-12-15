@@ -2,7 +2,7 @@ import Dashboard from './Dashboard';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Mein Dashboard | ADVACT',
+  title: 'Home | ADVACT',
   description: '',
 };
 

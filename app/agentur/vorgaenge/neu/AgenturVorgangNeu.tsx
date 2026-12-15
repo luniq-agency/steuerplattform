@@ -28,6 +28,7 @@ import { uploadFileDirectly } from '@/app/actions/media/uploads';
 import { sanitizeFileName } from '@/app/utils/sanitize';
 import { UserSelectLabel } from '@/app/components/inputs/select/UserSelectLabel';
 import { DatePicker } from '@/app/components/forms/datepicker/DatePicker';
+import { toDateString } from '@/app/utils/formats';
 
 type LokaleDatei = { id: string; file: File; name: string };
 
@@ -142,7 +143,7 @@ export default function AgenturVorgangNeu({ vorauswahl = null }: Props) {
         beschreibung: ticketDescription,
         created_by: userProfile.id,
         dokumente: dokumentIds,
-        due_date: dueDate || undefined,
+        due_date: toDateString(dueDate) ?? undefined, // als Kalendertag speichern
         kategorie: ticketCategory,
         last_updated: new Date(),
         opened_advact: false,
@@ -174,7 +175,9 @@ export default function AgenturVorgangNeu({ vorauswahl = null }: Props) {
         selectedUser
       );
 
-      router.push('/agentur/vorgaenge');
+      // Neue URL erzwingt frisches Laden der Liste (vorher erst nach manuellem Neuladen sichtbar)
+      router.push(`/agentur/vorgaenge?neu=${res.id}`);
+      router.refresh();
     } catch (err) {
       console.error(err);
       toast.current?.show({

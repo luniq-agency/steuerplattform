@@ -2,44 +2,42 @@
 
 import { createClient } from '@/app/utils/supabase/server';
 import { supabaseAdmin } from '@/app/utils/supabase/admin';
+import { einladungPruefen, profilVerknuepfen } from '@/app/utils/auth/profil';
+import { zielFuerRolle } from '@/app/utils/roles';
 
 export async function einladungAnnehmen(
+  id: number,
   token: string,
   password: string
-): Promise<{ error?: string }> {
+): Promise<{ error?: string; ziel?: string }> {
   if (password.length < 8) return { error: 'Das Passwort muss mindestens 8 Zeichen lang sein.' };
 
   // Einladung erneut prüfen, nie dem Client vertrauen
-  const { data: einladung } = await supabaseAdmin
-    .from('user')
-    .select('id, email, user_id')
-    .eq('einladung_token', token)
-    .maybeSingle();
-
-  if (!einladung || einladung.user_id)
-    return { error: 'Diese Einladung ist ungültig oder wurde bereits verwendet.' };
-  if (!einladung.email)
-    return { error: 'Für diese Einladung ist keine E-Mail-Adresse hinterlegt.' };
+  const einladung = await einladungPruefen(Number(id), token);
+  if (!einladung) return { error: 'Diese Einladung ist ungültig oder wurde bereits verwendet.' };
 
   // Auth-Konto anlegen. Die E-Mail gilt als bestätigt, weil der Link per Mail verschickt wurde.
-  // Der Trigger on_auth_user_created verknüpft das Konto über die E-Mail mit der vorhandenen Zeile.
-  const { error: createError } = await supabaseAdmin.auth.admin.createUser({
+  const { data: erstellt, error: createError } = await supabaseAdmin.auth.admin.createUser({
     email: einladung.email,
     password,
     email_confirm: true,
   });
 
-  if (createError) {
+  if (createError || !erstellt.user) {
     console.error('Konto konnte nicht angelegt werden:', createError);
+    const vorhanden = /already|registered|exists/i.test(createError?.message ?? '');
     return {
-      error: createError.message.includes('already')
-        ? 'Für diese E-Mail-Adresse gibt es bereits ein Konto. Bitte melde dich an.'
+      error: vorhanden
+        ? 'Für diese E-Mail-Adresse gibt es bereits ein Konto. Bitte melde dich mit deinem Passwort an – dein Profil wird dabei automatisch verknüpft.'
         : 'Dein Konto konnte nicht angelegt werden. Bitte versuche es erneut.',
     };
   }
 
-  // Link nur einmal verwendbar machen
-  await supabaseAdmin.from('user').update({ einladung_token: null }).eq('id', einladung.id);
+  // Login mit dem eingeladenen Profil verknüpfen (entfernt ggf. ein leeres Trigger-Profil)
+  const profil = await profilVerknuepfen(erstellt.user);
+  if (!profil || profil.id !== einladung.id) {
+    console.error('Einladung nicht verknüpft', { einladung: einladung.id, profil });
+  }
 
   // Direkt einloggen (setzt die Session-Cookies)
   const supabase = await createClient();
@@ -50,7 +48,7 @@ export async function einladungAnnehmen(
   if (loginError)
     return { error: 'Konto angelegt, aber die Anmeldung ist fehlgeschlagen. Bitte melde dich an.' };
 
-  return {};
+  return { ziel: zielFuerRolle(profil?.rolle ?? einladung.rolle) };
 }
 
 const ERLAUBTE_FELDER = [

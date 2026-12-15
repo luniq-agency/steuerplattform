@@ -12,6 +12,10 @@ import { useRef, useState } from 'react';
 import Grid from '../layout/Grid';
 import { Toast } from 'primereact/toast';
 import { DatePicker } from '../forms/datepicker/DatePicker';
+import IbanInputLabel from '@/app/components/forms/IbanInputLabel';
+import { ibanNormalisieren } from '@/app/utils/iban';
+import { mandantFehler } from '@/app/utils/validierung';
+import { toDateString } from '@/app/utils/formats';
 
 interface Props {
   onCreate?: () => void;
@@ -47,15 +51,23 @@ export default function AdminClientCreate({ onCreate }: Props) {
 
   //USER EINLADEN
   const createUser = async () => {
+    // Pflichtfelder & Formate prüfen (Name, E-Mail, Steuer-ID, IBAN, Geburtsdatum)
+    const pruefung = [
+      ...mandantFehler({ vorname, nachname, email, iban, kinder, geburtsdatum: toDateString(geburtsdatum) }, { neu: true }),
+    ];
+    if (pruefung.length) {
+      toast.current?.show({ severity: 'error', summary: 'Bitte Angaben prüfen', detail: pruefung.join(' '), life: 8000 });
+      return;
+    }
     const isAgent = userProfile?.rolle == 'agency';
 
     setSubmitting(true);
     const clientPayload = {
       bearbeiter: isAgent ? userProfile.id : null,
-      dob: geburtsdatum?.toISOString().split('T')[0] || null,
+      dob: toDateString(geburtsdatum),
       email,
       family_status: family || 'single',
-      iban,
+      iban: ibanNormalisieren(iban) || null,
       job: beruf,
       job_status: berufsstatus,
       kinder,
@@ -88,7 +100,7 @@ export default function AdminClientCreate({ onCreate }: Props) {
       toast.current?.show({
         severity: 'error',
         summary: 'Fehler',
-        detail: 'Der Kunde konnte nicht erstellt werden. Bitte prüfen Sie ihre Angaben.',
+        detail: 'Der Mandant konnte nicht angelegt werden. Bitte prüfe die Angaben.',
       });
     }
   };
@@ -98,7 +110,7 @@ export default function AdminClientCreate({ onCreate }: Props) {
       <Dialog
         closable={true}
         draggable={false}
-        header="Kunde erstellen"
+        header="Mandant anlegen"
         onHide={() => setVisible(false)}
         style={{ maxWidth: 640, width: '100%' }}
         visible={visible}
@@ -116,12 +128,7 @@ export default function AdminClientCreate({ onCreate }: Props) {
                 onChange={setGeburtsdatum}
                 value={geburtsdatum}
               />
-              <TextInputLabel
-                additional="(Optional)"
-                label="IBAN"
-                onChange={setIban}
-                value={iban}
-              />
+              <IbanInputLabel additional="(Optional)" onChange={setIban} value={iban} />
               <TextInputLabel
                 additional="(Optional)"
                 label="Beruf"
@@ -150,7 +157,7 @@ export default function AdminClientCreate({ onCreate }: Props) {
             <Button
               disabled={!isValid || submitting}
               icon={submitting ? 'pi pi-spin pi-spinner' : undefined}
-              label="Kunde erstellen"
+              label="Mandant anlegen"
               onClick={createUser}
             />
           </div>
@@ -159,7 +166,7 @@ export default function AdminClientCreate({ onCreate }: Props) {
       <Button
         className="button-primary"
         icon="pi pi-plus"
-        label="Kunden anlegen"
+        label="Mandant anlegen"
         onClick={() => setVisible(true)}
       />
     </>

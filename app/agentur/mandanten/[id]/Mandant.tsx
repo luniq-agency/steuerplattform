@@ -35,6 +35,9 @@ import { OverlayPanel } from "primereact/overlaypanel";
 import { TabPanel, TabView } from "primereact/tabview";
 import { Toast } from "primereact/toast";
 import { useEffect, useRef, useState } from "react";
+import { geburtsdatumFehler, mandantFehler } from '@/app/utils/validierung';
+import { ibanNormalisieren } from '@/app/utils/iban';
+import IbanInputLabel from '@/app/components/forms/IbanInputLabel';
 
 interface Props {
   user: User;
@@ -79,6 +82,7 @@ export default function Mandant({ user }: Props) {
   const [email, setEmail] = useState(initial.email);
   const [familienstand, setFamilienstand] = useState(initial.familienstand);
   const [geburtsdatum, setGeburtsdatum] = useState<Date | null>(parseDate(user.geburtsdatum));
+  const [geburtsdatumUngueltig, setGeburtsdatumUngueltig] = useState(false);
   const [hausnummer, setHausnummer] = useState(initial.hausnummer);
   const [iban, setIban] = useState(initial.iban);
   const [kinder, setKinder] = useState(initial.kinder);
@@ -188,14 +192,29 @@ export default function Mandant({ user }: Props) {
   }
 
   const handleSave = async () => {
+    // Vorher prüfen – ein ungültiges Datum wurde bisher still verworfen und trotzdem „gespeichert“ gemeldet
+    const pruefung = [
+      ...mandantFehler(current),
+      ...(geburtsdatumUngueltig ? ['Das Geburtsdatum ist ungültig.'] : []),
+    ];
+    if (pruefung.length) {
+      toast.current?.show({ severity: 'error', summary: 'Bitte Angaben prüfen', detail: pruefung.join(' '), life: 8000 });
+      return;
+    }
+
     setSaving(true);
-    const result = await userUpdate(current, user.id);
+    let result: { error?: string } | null = null;
+    try {
+      await userUpdate({ ...current, iban: ibanNormalisieren(current.iban) || null }, user.id);
+    } catch (err) {
+      result = { error: err instanceof Error ? err.message : 'Unbekannter Fehler' };
+    }
 
     if (result?.error) {
       toast.current?.show({
         severity: 'error',
         summary: 'Speichern fehlgeschlagen',
-        detail: 'Die Änderungen konnten nicht gespeichert werden.',
+        detail: result.error,
       });
     } else {
       setInitial(current); // neuer Ausgangsstand → hasChanges wird false
@@ -271,7 +290,7 @@ export default function Mandant({ user }: Props) {
         </Column>
       </Dialog>
       <OverlayPanel ref={op}>
-        <ContextButton label="Kunde löschen" onClick={deleteUser} />
+        <ContextButton label="Mandant löschen" onClick={deleteUser} />
       </OverlayPanel>
       <Row alignItems="center">
         <Row alignItems="center" gap={8}>
@@ -306,7 +325,7 @@ export default function Mandant({ user }: Props) {
             <Grid columns={2} gap={16}>
               <TextInputLabel label="Vorname" onChange={setVorname} value={vorname} />
               <TextInputLabel label="Nachname" onChange={setNachname} value={nachname} />
-              <DatePicker label="Geburtsdatum" onChange={setGeburtsdatum} value={geburtsdatum} />
+              <DatePicker label="Geburtsdatum" onChange={setGeburtsdatum} onUngueltig={setGeburtsdatumUngueltig} pruefen={(d) => geburtsdatumFehler(d)} value={geburtsdatum} />
             </Grid>
           </DashboardContainer>
           <DividerBlock height={1} />
@@ -332,7 +351,7 @@ export default function Mandant({ user }: Props) {
               <SelectLabel label="Familienstand" onChange={setFamilienstand} optionLabel="label" optionValue="value" options={family_options} value={familienstand} />
               <NumberInputLabel label="Anzahl Kinder" onNumberChange={setKinder} numberValue={kinder} />
               <TextInputLabel label="Steuer-ID" onChange={setSteuerId} value={steuerId} />
-              <TextInputLabel label="IBAN" onChange={setIban} value={iban} />
+              <IbanInputLabel onChange={setIban} value={iban} />
             </Grid>
           </DashboardContainer>
           <DividerBlock height={1} />

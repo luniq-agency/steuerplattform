@@ -10,7 +10,7 @@ import { useRef } from 'react';
 import { User } from '@/app/types/Database';
 import { Vorgang, Vorgangupdate } from '@/app/types/vorgang';
 import { usersLoadAll } from '@/app/actions/users';
-import { fetchVorgangUpdates, patchVorgang, putVorgangUpdate } from '@/app/actions/vorgang/vorgang';
+import { fetchVorgangUpdates, patchVorgang, putVorgangUpdate, vorgangOeffnen } from '@/app/actions/vorgang/vorgang';
 import { putBenachrichtigung } from '@/app/actions/notification';
 import { useAuth } from '@/app/context/AuthContext';
 import { formatDate, formatDateWithTime, toDateString } from '@/app/utils/formats';
@@ -25,34 +25,38 @@ import UserDisplay from '../../users/UserDisplay';
 import DetailField from '../../forms/DetailField';
 import Button from '../../buttons/Button';
 import { Dokument } from '@/app/types/docs';
-import { fetchDocumentsFromList } from '@/app/actions/documents';
 import { Dialog } from 'primereact/dialog';
 import DocumentPreviewer from '../../documents/DocumentPreviewer';
 import Grid from '../../layout/Grid';
+import VorgangDokumente, { useVorgangDokumente, VerlaufDokumentLinks } from '@/app/components/vorgang/VorgangDokumente';
+import { Skeleton } from 'primereact/skeleton';
 
 // Status-Werte müssen zu ticket_status in Constants passen
 const STATUS_GESCHLOSSEN = 'geschlossen';
 const STATUS_WIEDERVORLAGE = 'wiedervorlage';
 
 const updateOptions = [
-  { label: 'Aufgabe abgeschlossen', value: 'close' },
+  { label: 'Vorgang abschließen', value: 'close' },
   { label: 'Auf Wiedervorlage', value: 'hold' },
   { label: 'Update schreiben', value: 'update' },
 ];
 
 interface Props {
   task: Vorgang;
+  /** Vom Server vorgeladen → Seite erscheint sofort vollständig (kein „–“, das später aufspringt) */
+  initialUpdates?: Vorgangupdate[];
+  initialUsers?: User[];
 }
 
-export default function TaskEditor({ task }: Props) {
+export default function TaskEditor({ initialUpdates, initialUsers, task }: Props) {
   const router = useRouter();
   const { userProfile } = useAuth();
   const toast = useRef<Toast | null>(null);
 
   // DATA
-  const [docs, setDocs] = useState<Dokument[]>([]);
-  const [updates, setUpdates] = useState<Vorgangupdate[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
+  const [updates, setUpdates] = useState<Vorgangupdate[]>(initialUpdates ?? []);
+  const [users, setUsers] = useState<User[]>(initialUsers ?? []);
+  const [geladen, setGeladen] = useState(!!(initialUpdates && initialUsers));
 
   // SELECTIONS
   const [selectedDoc, setSelectedDoc] = useState<Dokument | null>(null);
@@ -67,38 +71,38 @@ export default function TaskEditor({ task }: Props) {
   const [updateText, setUpdateText] = useState('');
   const [updateType, setUpdateType] = useState('');
 
+  // Alle Dokumente des Vorgangs (am Vorgang + an Verlaufseinträgen)
+  const vorgangDokumente = useVorgangDokumente(task, updates);
+
   // INIT
-  // Dokumente neu laden, wenn sich die Liste der Dokumente am Vorgang ändert
+  // Verlauf und Personen laden (überspringen, wenn der Server sie schon mitgegeben hat)
   const dokumentIds = (task?.dokumente ?? []).join(',');
   const taskId = task?.id;
+  const vorgeladen = !!(initialUpdates && initialUsers);
   useEffect(() => {
-    if (!taskId) return;
+    if (!taskId || vorgeladen) return;
     const load = async () => {
-      const [docRes, updateRes, userRes] = await Promise.all([
-        fetchDocumentsFromList(dokumentIds ? dokumentIds.split(',').map(Number) : []),
-        fetchVorgangUpdates(taskId),
-        usersLoadAll(),
-      ]);
-      setDocs(docRes);
+      const [updateRes, userRes] = await Promise.all([fetchVorgangUpdates(taskId), usersLoadAll()]);
       setUpdates(updateRes);
       setUsers(userRes);
+      setGeladen(true);
     };
     load();
-  }, [taskId, dokumentIds]);
+  }, [taskId, dokumentIds, vorgeladen]);
 
   useEffect(() => {
-    if (!task || !userProfile) return;
+    if (!task?.id || !userProfile?.id) return;
     if (task.status != 'neu') return;
     const setOpened = async () => {
       try {
-        await patchVorgang({ status: 'in_bearbeitung' }, task.id); // schreibt „hat den Vorgang geöffnet“ in den Verlauf
-        setUpdates(await fetchVorgangUpdates(task.id));
+        // nur beim ersten Öffnen (atomar) – sonst entstand bei jedem Öffnen ein Eintrag
+        if (await vorgangOeffnen(task.id)) setUpdates(await fetchVorgangUpdates(task.id));
       } catch (err) {
         console.error('Vorgang konnte nicht geöffnet werden:', err);
       }
     }
     setOpened()
-  }, [task, userProfile])
+  }, [task?.id, task?.status, userProfile?.id])
 
   // HELPERS
   const findUser = (id: User['id'] | null | undefined) => users.find((u) => u.id === id) ?? null;
@@ -126,6 +130,7 @@ export default function TaskEditor({ task }: Props) {
           </span>
         </Row>
         <span className="text-s" style={{ whiteSpace: 'pre-line' }}>{item.body}</span>
+        <VerlaufDokumentLinks dokumente={vorgangDokumente} ids={item.dokumente} />
       </Column>
     );
   };
@@ -147,18 +152,18 @@ export default function TaskEditor({ task }: Props) {
 
     switch (updateType) {
       case 'close':
-        body = 'Aufgabe wurde abgeschlossen.';
+        body = 'Vorgang wurde abgeschlossen.';
         vorgangAenderung = { status: STATUS_GESCHLOSSEN };
         break;
       case 'transfer':
         if (!updateTarget) return setSubmitting(false);
-        body = `Die Aufgabe wurde an ${updateTarget.vorname} ${updateTarget.nachname} übertragen.`;
+        body = `Der Vorgang wurde an ${updateTarget.vorname} ${updateTarget.nachname} übertragen.`;
         vorgangAenderung = { bearbeiter: updateTarget.id };
         break;
       case 'hold':
         if (!date) return setSubmitting(false);
-        body = `Aufgabe auf Wiedervorlage zum ${formatDate(date)} gesetzt.`;
-        vorgangAenderung = { status: STATUS_WIEDERVORLAGE, due_date: date };
+        body = `Vorgang auf Wiedervorlage zum ${formatDate(date)} gesetzt.`;
+        vorgangAenderung = { status: STATUS_WIEDERVORLAGE, due_date: toDateString(date) };
         break;
     }
 
@@ -171,11 +176,11 @@ export default function TaskEditor({ task }: Props) {
       if (updateType === 'transfer' && updateTarget) {
         await putBenachrichtigung(
           {
-            body: `${userProfile.vorname} ${userProfile.nachname} hat dir die Aufgabe „${task.titel}“ übertragen.`,
+            body: `${userProfile.vorname} ${userProfile.nachname} hat dir den Vorgang „${task.titel}“ übertragen.`,
             gelesen: false,
             user: updateTarget.id,
             ref: String(task.id),
-            title: 'Aufgabe übertragen',
+            title: 'Vorgang übertragen',
             type: 'vorgang',
           },
           updateTarget
@@ -216,7 +221,7 @@ export default function TaskEditor({ task }: Props) {
         {selectedDoc && <DocumentPreviewer doc={selectedDoc} />}
       </Dialog>
       <Row className="mobile-column" gap={16}>
-        <DashboardContainer header={task.titel}>
+        <DashboardContainer header={task.titel ?? ''}>
           <DetailField label="Beschreibung" value={task.beschreibung || '–'} />
           <DividerBlock height={1} />
           <Grid columns={2} gap={16}>
@@ -225,22 +230,31 @@ export default function TaskEditor({ task }: Props) {
           </Grid>
           <DividerBlock height={1} />
           <label>Dokumente</label>
-          <Row gap={8}>
-            {docs.map((d: Dokument, i) => <SecondaryButton key={d.id} label={`${d.name}`} onClick={() => selectDoc(d)} size="small"
-            />)}
-          </Row>
+          <DividerBlock height={0.5} />
+          {/* alle Dokumente: am Vorgang + im Verlauf hochgeladene (z. B. über den Upload-Link) */}
+          <VorgangDokumente dokumente={vorgangDokumente} updates={updates} users={users} />
           <DividerBlock height={1} />
-          <UserDisplay label="Erstellt von" user={creator} />
-          <DividerBlock height={1} />
-          <UserDisplay label="Bearbeiter" user={assignee} />
-          <DividerBlock height={1} />
-          <UserDisplay label="Verknüpfter Kunde" user={client} />
+          {geladen ? (
+            <>
+              <UserDisplay label="Erstellt von" user={creator} />
+              <DividerBlock height={1} />
+              <UserDisplay label="Bearbeiter" user={assignee} />
+              <DividerBlock height={1} />
+              <UserDisplay label="Verknüpfter Mandant" user={client} />
+            </>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <Skeleton height="44px" />
+              <Skeleton height="44px" />
+              <Skeleton height="44px" />
+            </div>
+          )}
           <DividerBlock height={1} />
 
           {geschlossen ? (
             <div className="column gap-s">
               <label>Update</label>
-              <span>Die Aufgabe wurde abgeschlossen.</span>
+              <span>Der Vorgang wurde abgeschlossen.</span>
             </div>
           ) : (
             <div className="column gap-s">
@@ -271,7 +285,15 @@ export default function TaskEditor({ task }: Props) {
           )}
         </DashboardContainer>
         <DashboardContainer header="Verlauf">
-          <Timeline align="left" content={customContent} marker={customMarker} value={updates} />
+          {geladen ? (
+            <Timeline align="left" content={customContent} marker={customMarker} value={updates} />
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <Skeleton height="56px" />
+              <Skeleton height="56px" />
+              <Skeleton height="56px" />
+            </div>
+          )}
         </DashboardContainer>
       </Row>
     </Row>

@@ -2,7 +2,7 @@
 
 import Button from "../buttons/Button";
 import Column from "../layout/Column";
-import { login, signInWithGoogle } from "@/app/actions/auth";
+import { login, resetPassword, signInWithGoogle } from "@/app/actions/auth";
 import styles from "./Auth.module.css";
 import TextInput from "../inputs/TextInput";
 import { useEffect, useState } from "react";
@@ -53,7 +53,8 @@ export default function SignInForm() {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         if (fehler) setError(fehler);
     }, []);
-    const [method, setMethod] = useState<'email' | 'google' | null>(null);
+    const [method, setMethod] = useState<'email' | 'google' | 'reset' | null>(null);
+    const [resetInfo, setResetInfo] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
     // ACTIONS
@@ -94,17 +95,50 @@ export default function SignInForm() {
         }
     };
 
+    const passwortVergessen = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setError('');
+        setResetInfo('');
+        setSubmitting(true);
+        try {
+            await resetPassword(email.trim());
+        } catch (err) {
+            // Fehler (z. B. zu viele Anfragen) protokollieren, aber nicht verraten, ob die Adresse existiert
+            console.error('Passwort-Reset fehlgeschlagen:', err);
+        }
+        setSubmitting(false);
+        setResetInfo('Falls es zu dieser Adresse ein Konto gibt, haben wir dir einen Link geschickt. Schau auch im Spam-Ordner nach.');
+    };
+
     return (
         <div className={styles.authForm}>
             <Button type="button" icon={Mail} label="Mit E-Mail anmelden" onClick={() => setMethod('email')} width="100%" />
             <Button type="button" image="/icons/google.svg" label="Mit Google anmelden" onClick={googleSignin} disabled={submitting} width="100%" />
             {method === 'email' && (<form className={styles.authForm} onSubmit={signIn}>
-                <TextInput label="E-Mail-Adresse" onChange={setEmail} mode="dark" value={email} />
-                <Column alignItems="end">
-                    <TextInput label="Passwort" onChange={setPassword} mode="dark" type="password" value={password} />
+                <TextInput label="E-Mail-Adresse" onChange={setEmail} value={email} />
+                <Column alignItems="end" gap={4}>
+                    <TextInput label="Passwort" onChange={setPassword} type="password" value={password} />
+                    <button
+                        onClick={() => { setError(''); setResetInfo(''); setMethod('reset'); }}
+                        style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontSize: 13, padding: 0 }}
+                        type="button"
+                    >
+                        Passwort vergessen?
+                    </button>
                 </Column>
                 <Button disabled={!email || !password} label="Anmelden" mode="secondary" type="submit" width="100%" />
             </form>)}
+            {method === 'reset' && (
+                <form className={styles.authForm} onSubmit={passwortVergessen}>
+                    <span>Gib deine E-Mail-Adresse ein. Wir schicken dir einen Link, mit dem du ein neues Passwort festlegen kannst.</span>
+                    <TextInput label="E-Mail-Adresse" onChange={setEmail} type="email" value={email} />
+                    <Button disabled={!email || submitting} label={submitting ? 'Wird gesendet …' : 'Link senden'} mode="secondary" type="submit" width="100%" />
+                    {resetInfo && <p style={{ margin: 0 }}>{resetInfo}</p>}
+                    <button onClick={() => setMethod('email')} style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', padding: 0 }} type="button">
+                        Zurück zur Anmeldung
+                    </button>
+                </form>
+            )}
             {error && <p className={styles.error}>{error}</p>}
             <span style={{ textAlign: 'center' }}>Du hast noch keinen Account? <a href="/registrieren"><strong>Jetzt registrieren</strong></a></span>
         </div>

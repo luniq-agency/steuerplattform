@@ -43,8 +43,13 @@ const styles = StyleSheet.create({
   bold: { fontWeight: 'bold' },
 });
 
+// Text aus Teilen zusammensetzen, leere Teile weglassen (nie „undefined“ / „null“ im PDF)
+const verbinden = (...teile: (string | number | null | undefined)[]) =>
+  teile.filter((t) => t !== null && t !== undefined && String(t).trim() !== '').join(' ');
+
 interface Props {
-  invoice: Rechnung;
+  // Partial: die Vorschau arbeitet mit noch nicht gespeicherten Formulardaten
+  invoice: Partial<Rechnung>;
   items: Rechnungsposten[] | TempPosten[];
   kunde?: Kunde | null;
   mode: 'kunde' | 'user';
@@ -72,20 +77,20 @@ export function InvoiceShowcase({
   const admin = mode == 'user';
 
   // RECHNUNGSEMPFÄNGER
-  const anschrift = admin ? `${user?.strasse} ${user?.hausnummer}` : `${kunde?.strasse} ${kunde?.hausnummer}`;
-  const iban = admin ? 'DE72100101238736048944' : team?.iban;
-  const plz = admin ? `${user?.plz} ${user?.ort}` : `${kunde?.plz} ${kunde?.ort}`;
-  const name = admin ? `${user?.vorname} ${user?.nachname}` : kunde?.name || '';
+  const anschrift = admin ? verbinden(user?.strasse, user?.hausnummer) : verbinden(kunde?.strasse, kunde?.hausnummer);
+  const iban = (admin ? 'DE72100101238736048944' : team?.iban) || '–';
+  const plz = admin ? verbinden(user?.plz, user?.ort) : verbinden(kunde?.plz, kunde?.ort);
+  const name = (admin ? verbinden(user?.vorname, user?.nachname) || user?.firma : kunde?.name) || '';
   const ust = admin ? 'beantragt' : team?.ust || '';
 
   // RECHNUNGSSTELLER
-  const adresse = admin ? 'Klaus-Groth-Straße 9' : `${team?.anschrift_strasse} ${team?.anschrift_hausnummer}`;
-  const email = admin ? 'info@advact.de' : team?.team_email;
-  const firma = admin ? 'ADVACT' : team?.team_name;
-  const kontoinhaber = admin ? 'ADVACT' : team?.team_kontoinhaber;
-  const ort = admin ? 'Hannover' : `${team?.anschrift_plz} ${team?.anschrift_ort}`
-  const telefon = admin ? '' : team?.team_telefon;
-  const web = admin ? 'https://advact.de' : team?.team_webseite;
+  const adresse = admin ? 'Klaus-Groth-Straße 9' : verbinden(team?.anschrift_strasse, team?.anschrift_hausnummer);
+  const email = (admin ? 'info@advact.de' : team?.team_email) || '';
+  const firma = (admin ? 'ADVACT' : team?.team_name) || '';
+  const kontoinhaber = (admin ? 'ADVACT' : team?.team_kontoinhaber || team?.team_name) || '–';
+  const ort = admin ? 'Hannover' : verbinden(team?.anschrift_plz, team?.anschrift_ort);
+  const telefon = (admin ? '' : team?.team_telefon) || '';
+  const web = (admin ? 'https://advact.de' : team?.team_webseite) || '';
 
   // DATUM
   const date = invoice.rechnungsdatum ? formatDate(invoice.rechnungsdatum) : '–';
@@ -99,7 +104,13 @@ export function InvoiceShowcase({
   const landSteller = getLandName(landCodeSteller);
 
   // TAXES
-  const taxLabel = invoice.steuersatz > 0 ? 'Die Rechnung enthält die Mehrwertsteuer in Höhe von 19 %' : 'Die Rechnung enthält keine Umsatsteuer, da Rechnung gemäß Reverse-Charge-Verfahren'
+  const satz = Number(invoice.steuersatz ?? taxMultiplier ?? 0) || 0;
+  const prozent = Math.round(satz * 100);
+  const taxLabel = satz > 0
+    ? `Die Rechnung enthält die Umsatzsteuer in Höhe von ${prozent} %`
+    : 'Die Rechnung enthält keine Umsatzsteuer (Steuerschuldnerschaft des Leistungsempfängers / Reverse-Charge-Verfahren)';
+  const titel = invoice.kategorie === 'gutschrift' ? 'Gutschrift' : 'Rechnung';
+  const liste = (items ?? []) as (Rechnungsposten | TempPosten)[];
 
   return (
     <Document>
@@ -107,9 +118,9 @@ export function InvoiceShowcase({
         {/* Header */}
         <View style={styles.header}>
           <View style={{ alignItems: 'flex-start' }}>
-            <Text style={styles.title}>Rechnung</Text>
-            <Text style={{ fontSize: 10, marginTop: 4 }}>Rechnungsnummer: {invoice.rechnungsnummer}</Text>
-            <Text style={{ fontSize: 10 }}>Rechnungsdatum: {date}</Text>
+            <Text style={styles.title}>{titel}</Text>
+            <Text style={{ fontSize: 10, marginTop: 4 }}>{titel}snummer: {invoice.rechnungsnummer || '–'}</Text>
+            <Text style={{ fontSize: 10 }}>{titel}sdatum: {date}</Text>
           </View>
         </View>
 
@@ -124,7 +135,7 @@ export function InvoiceShowcase({
               <Text style={{ fontSize: 10 }}>{anschrift}</Text>
               <Text style={{ fontSize: 10 }}>{plz}</Text>
               {showLand && <Text style={{ fontSize: 10 }}>{landKunde}</Text>}
-              {kunde && <Text style={{ fontSize: 10 }}>{kunde.ust}</Text>}
+              {!!kunde?.ust && <Text style={{ fontSize: 10 }}>USt-IdNr.: {kunde.ust}</Text>}
             </View>
             <View style={{ alignItems: 'flex-end', width: "100%" }}>
               <Text style={{ fontSize: 9, color: '#888', marginBottom: 4 }}>RECHNUNGSSTELLER</Text>
@@ -134,7 +145,7 @@ export function InvoiceShowcase({
               <Text style={{ fontSize: 10 }}>{adresse}</Text>
               <Text style={{ fontSize: 10 }}>{ort}</Text>
               {showLand && <Text style={{ fontSize: 10 }}>{landSteller}</Text>}
-              {kunde && <Text style={{ fontSize: 10 }}>{team?.ust}</Text>}
+              {!!kunde && !!team?.ust && <Text style={{ fontSize: 10 }}>USt-IdNr.: {team.ust}</Text>}
             </View>
           </View>
         </View>
@@ -150,11 +161,11 @@ export function InvoiceShowcase({
             <Text style={styles.col4}>Einzelpreis</Text>
             <Text style={styles.col5}>Gesamt</Text>
           </View>
-          {items.map((item, i) => (
-            <View key={item.id} style={styles.tableRow}>
+          {liste.map((item, i) => (
+            <View key={String(item.id ?? i)} style={styles.tableRow}>
               <Text style={styles.col1}>{i + 1}</Text>
               <Text style={styles.col2}>{item.beschreibung || '–'}</Text>
-              <Text style={styles.col3}>{item.menge}</Text>
+              <Text style={styles.col3}>{String(item.menge ?? 0).replace('.', ',')}</Text>
               <Text style={styles.col4}>{formatCurrency(item.einzelpreis || 0)}</Text>
               <Text style={styles.col5}>{formatCurrency(item.gesamtpreis || 0)}</Text>
             </View>
@@ -168,7 +179,7 @@ export function InvoiceShowcase({
             <Text>{formatCurrency(net)}</Text>
           </View>
           <View style={styles.totalRow}>
-            <Text>MwSt. ({taxMultiplier || 0 * 100}%)</Text>
+            <Text>USt. ({prozent} %)</Text>
             <Text>{formatCurrency(tax)}</Text>
           </View>
           <View
@@ -210,13 +221,13 @@ export function InvoiceShowcase({
                 <Text style={{ fontSize: 8, color: '#aaa' }}>{ort}</Text>
               </View>
               <View style={{ alignItems: 'flex-start' }}>
-                <Text style={{ fontSize: 8, color: '#aaa' }}>Tel.: {telefon}</Text>
+                {!!telefon && <Text style={{ fontSize: 8, color: '#aaa' }}>Tel.: {telefon}</Text>}
                 <Text style={{ fontSize: 8, color: '#aaa' }}>{email}</Text>
                 <Text style={{ fontSize: 8, color: '#aaa' }}>{web}</Text>
               </View>
               <View style={{ alignItems: 'flex-start' }}>
                 <Text style={{ fontSize: 8, color: '#aaa' }}>IBAN: {iban}</Text>
-                <Text style={{ fontSize: 8, color: '#aaa' }}>USt-IdNr.: {ust}</Text>
+                {!!ust && <Text style={{ fontSize: 8, color: '#aaa' }}>USt-IdNr.: {ust}</Text>}
               </View>
             </View>
           </View>

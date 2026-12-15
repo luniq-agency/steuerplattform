@@ -68,12 +68,12 @@ export function DatePicker({ label, maxDate, minDate, onDateChange, dateValue }:
 
 export function InputSwitchLabel({ additional, booleanValue, label, onBooleanChange }: Props) {
   return (
-    <div className="row align-center width-100 space-between">
-      <div className="column">
+    <div className="row align-center width-100 space-between" style={{ gap: 16 }}>
+      <div className="column" style={{ flex: 1, minWidth: 0 }}>
         <span style={{ fontSize: 14, fontWeight: 600 }}>{label}</span>
         <span className="text-description">{additional}</span>
       </div>
-      <InputSwitch checked={booleanValue ?? false} onChange={(e) => onBooleanChange?.(e.value)} />
+      <InputSwitch checked={booleanValue ?? false} onChange={(e) => onBooleanChange?.(e.value)} style={{ flexShrink: 0 }} />
     </div>
   );
 }

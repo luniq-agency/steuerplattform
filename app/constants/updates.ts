@@ -1,9 +1,9 @@
 export const updateOptions = [
   {
-    label: 'Aufgabe abgeschlossen',
+    label: 'Vorgang abschließen',
     value: 'close',
   },
-  { label: 'Aufgabe übertragen', value: 'transfer' },
+  { label: 'Vorgang übertragen', value: 'transfer' },
   {
     label: 'Auf Wiedervorlage',
     value: 'hold',

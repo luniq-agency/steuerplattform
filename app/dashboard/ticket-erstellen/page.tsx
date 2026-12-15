@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import PageTicketErstellen from '../vorgaenge/neu/VorgangNeu';
 
 export const metadata: Metadata = {
-  title: 'Neues Ticket erstellen | ADVACT',
+  title: 'Neuer Vorgang | ADVACT',
   description: '',
 };
 

@@ -13,6 +13,7 @@ import Column from '../layout/Column';
 import Row from '../layout/Row';
 import SidebarLabel from './SidebarLabel';
 import ThemeToggle from "../theme/ThemeToggle";
+import { istAngestellt } from '@/app/utils/roles';
 
 export default function ClientSidebar() {
   const { logout, team, userProfile } = useAuth();
@@ -25,6 +26,8 @@ export default function ClientSidebar() {
     meineTeamRolle().then((r) => setDarfUnternehmen(r.darfBearbeiten));
   }, [teamId]);
   const isDev = process.env.NODE_ENV === 'development';
+  // Angestellte brauchen keine Finanzen, Kunden oder Unternehmensdaten
+  const geschaeft = !istAngestellt(userProfile?.berufsstatus);
   if (!userProfile) return;
 
   return (
@@ -48,22 +51,26 @@ export default function ClientSidebar() {
           </Row>
         </div>
         <div className={styles.sidebarContent} style={{ flexGrow: 1 }}>
-          <AdminSidebarButton exact icon={Grid2X2} label="Dashboard" target="/dashboard" />
+          <AdminSidebarButton exact icon={Grid2X2} label="Home" target="/dashboard" />
           <AdminSidebarButton icon={CheckCheck} label="Meine Vorgänge" target="/dashboard/vorgaenge" />
           <DividerBlock height={1} />
           <SidebarLabel label="Dokumente" />
           <AdminSidebarButton icon={Folder} label="Alle Dokumente" target="/dashboard/dokumente" />
           <DividerBlock height={1} />
-          <SidebarLabel label="Finanzen" />
-          <AdminSidebarButton exact icon={ChartArea} label="Überblick" target="/dashboard/finanzen" />
-          <AdminSidebarButton icon={BanknoteArrowUp} label="Einnahmen" target="/dashboard/finanzen/einnahmen" />
-          <AdminSidebarButton hidden={!isDev} icon={BanknoteArrowDown} label="Ausgaben" target="/dashboard/finanzen/ausgaben" />
-          <DividerBlock hidden={!isDev} height={1} />
-          <SidebarLabel label="Unternehmen" />
-          <AdminSidebarButton hidden={!darfUnternehmen} exact icon={BriefcaseBusiness} label="Mein Unternehmen" target="/dashboard/team" />
-          <AdminSidebarButton hidden={team?.einzelkonto} icon={Users} label="Mitarbeiter" target="/dashboard/team/mitarbeiter" />
-          <AdminSidebarButton hidden={team?.einzelkonto} icon={Users} label="Abrechnung" target="/dashboard/team/abrechnung" />
-          <AdminSidebarButton icon={Handshake} label="Kunden" target="/dashboard/kunden" />
+          {geschaeft && (
+            <>
+              <SidebarLabel label="Finanzen" />
+              <AdminSidebarButton exact icon={ChartArea} label="Überblick" target="/dashboard/finanzen" />
+              <AdminSidebarButton icon={BanknoteArrowUp} label="Einnahmen" target="/dashboard/finanzen/einnahmen" />
+              <AdminSidebarButton hidden={!isDev} icon={BanknoteArrowDown} label="Ausgaben" target="/dashboard/finanzen/ausgaben" />
+              <DividerBlock hidden={!isDev} height={1} />
+              <SidebarLabel label="Unternehmen" />
+              <AdminSidebarButton hidden={!darfUnternehmen} exact icon={BriefcaseBusiness} label="Mein Unternehmen" target="/dashboard/team" />
+              <AdminSidebarButton hidden={team?.einzelkonto} icon={Users} label="Mitarbeiter" target="/dashboard/team/mitarbeiter" />
+              <AdminSidebarButton hidden={team?.einzelkonto} icon={Users} label="Abrechnung" target="/dashboard/team/abrechnung" />
+              <AdminSidebarButton icon={Handshake} label="Kunden" target="/dashboard/kunden" />
+            </>
+          )}
         </div>
         <div className={styles.sidebarContent}>
           <AdminSidebarButton icon={User} label="Mein Profil" target="/dashboard/profil" />
@@ -72,9 +79,9 @@ export default function ClientSidebar() {
         </div>
       </div>
       <div className={styles.navbar}>
-        <AdminNavbarButton icon={Grid2X2} label="Dashboard" target="/dashboard" />
+        <AdminNavbarButton icon={Grid2X2} label="Home" target="/dashboard" />
         <AdminNavbarButton icon={Folder} label="Dokumente" target="/dashboard/dokumente" />
-        <AdminNavbarButton icon={ChartArea} label="Finanzen" target="/dashboard/finanzen" />
+        {geschaeft && <AdminNavbarButton icon={ChartArea} label="Finanzen" target="/dashboard/finanzen" />}
         <AdminNavbarButton icon={CheckCheck} label="Vorgänge" target="/dashboard/vorgaenge" />
       </div>
     </>

@@ -14,6 +14,8 @@ import { DatePicker } from "../../forms/datepicker/DatePicker";
 import { userUpdate } from "@/app/actions/users";
 import NumberInputLabel from "../../inputs/number/NumberInputLabel";
 import { parseDate, toDateString } from "@/app/utils/formats";
+import IbanInputLabel from '@/app/components/forms/IbanInputLabel';
+import { geburtsdatumFehler, mandantFehler } from '@/app/utils/validierung';
 
 export default function ProfilEditor() {
     const { userProfile } = useAuth();
@@ -25,6 +27,7 @@ export default function ProfilEditor() {
     const [berufsstatus, setBerufsstatus] = useState('');
     const [familienstand, setFamilienstand] = useState('');
     const [geburtsdatum, setGeburtsdatum] = useState<Date | null>(null);
+    const [geburtsdatumUngueltig, setGeburtsdatumUngueltig] = useState(false);
     const [iban, setIban] = useState('');
     const [kinder, setKinder] = useState(0);
     const [nachname, setNachname] = useState('');
@@ -47,6 +50,15 @@ export default function ProfilEditor() {
 
     // ACTIONS
     const save = async () => {
+    // Pflichtfelder & Formate prüfen (Name, E-Mail, Steuer-ID, IBAN, Geburtsdatum)
+    const pruefung = [
+      ...mandantFehler({ vorname, nachname, steuer_id: steuerId, iban, kinder, geburtsdatum: toDateString(geburtsdatum) }, { neu: false }),
+      ...(geburtsdatumUngueltig ? ['Das Geburtsdatum ist ungültig.'] : []),
+    ];
+    if (pruefung.length) {
+      toast.current?.show({ severity: 'error', summary: 'Bitte Angaben prüfen', detail: pruefung.join(' '), life: 8000 });
+      return;
+    }
         if (!userProfile) return;
         const payload = {
             beruf,
@@ -88,7 +100,7 @@ export default function ProfilEditor() {
                         options={job_categories}
                         value={berufsstatus}
                     />
-                    <DatePicker label="Geburtsdatum" onChange={setGeburtsdatum} value={geburtsdatum} />
+                    <DatePicker label="Geburtsdatum" onChange={setGeburtsdatum} onUngueltig={setGeburtsdatumUngueltig} pruefen={(d) => geburtsdatumFehler(d)} value={geburtsdatum} />
                     <SelectLabel
                         label="Familienstand"
                         onChange={setFamilienstand}
@@ -98,7 +110,7 @@ export default function ProfilEditor() {
                         value={familienstand}
                     />
                     <NumberInputLabel label="Kinder" onChange={setKinder} value={kinder} />
-                    <TextInputLabel label="IBAN" onChange={setIban} value={iban} />
+                    <IbanInputLabel onChange={setIban} value={iban} />
                     <TextInputLabel label="Steuer-ID" onChange={setSteuerId} value={steuerId} />
                 </Grid>
             </div>

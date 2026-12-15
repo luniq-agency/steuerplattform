@@ -12,13 +12,13 @@ export default function AdminDock() {
 
     const adminItems: MenuItem[] = [
         {
-            label: 'Dashboard',
+            label: 'Home',
             icon: () => <Home strokeWidth={1.5} />,
             command: () => router.push('/admin'),
             target: '/admin'
         },
         {
-            label: 'Kunden',
+            label: 'Mandanten',
             icon: () => <Users strokeWidth={1.5} />,
             command: () => router.push('/admin/mandanten'),
             target: '/admin/mandanten'

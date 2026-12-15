@@ -47,7 +47,7 @@ export async function dokumenteDownload(
   if (!docs?.length) return { error: 'Dokumente nicht gefunden.' };
 
   // Berechtigung: eigene, die der eigenen Mandanten, oder Admin
-  let erlaubteBesitzer = new Set<number>([ich.id]);
+  const erlaubteBesitzer = new Set<number>([ich.id]);
   if (ich.rolle !== 'admin') {
     const { data: mandanten } = await supabaseAdmin
       .from('user')

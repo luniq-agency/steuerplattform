@@ -6,10 +6,12 @@ export const metadata: Metadata = {
     description: '',
 };
 
-export default function DashboardTicketsPage() {
+// ?neu=<id> kommt nach dem Anlegen eines Vorgangs: neuer key → Liste wird frisch geladen
+export default async function DashboardTicketsPage({ searchParams }: { searchParams: Promise<{ neu?: string }> }) {
+    const { neu } = await searchParams;
     return (
         <div className="content-wrapper" style={{ height: '100%', padding: 16 }}>
-            <AgenturVorgänge />
+            <AgenturVorgänge key={neu ?? 'liste'} />
         </div>
     );
 }

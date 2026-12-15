@@ -22,6 +22,10 @@ import { userUpdateCreate } from '@/app/actions/update';
 import { userUpdate } from '@/app/actions/users';
 import Row from '../../layout/Row';
 import { Toast } from 'primereact/toast';
+import IbanInputLabel from '@/app/components/forms/IbanInputLabel';
+import { ibanNormalisieren } from '@/app/utils/iban';
+import { mandantFehler } from '@/app/utils/validierung';
+import { toDateString } from '@/app/utils/formats';
 
 interface Props {
   user?: User;
@@ -66,6 +70,14 @@ export default function ClientEditor({ user: userProp }: Props) {
   const hasProfile = user?.user_id;
 
   const updateUser = async () => {
+    // Pflichtfelder & Formate prüfen (Name, E-Mail, Steuer-ID, IBAN, Geburtsdatum)
+    const pruefung = [
+      ...mandantFehler({ vorname: clientVorname, nachname: clientNachname, steuer_id: clientTaxId, iban: clientIban, kinder: clientKids, geburtsdatum: toDateString(clientDob) }, { neu: false }),
+    ];
+    if (pruefung.length) {
+      toast.current?.show({ severity: 'error', summary: 'Bitte Angaben prüfen', detail: pruefung.join(' '), life: 8000 });
+      return;
+    }
     setUpdating(true);
 
     if (clientStatus != user?.status) {
@@ -87,7 +99,7 @@ export default function ClientEditor({ user: userProp }: Props) {
       job: clientJob,
       job_status: clientJobType,
       family_status: clientFamily,
-      iban: clientIban,
+      iban: ibanNormalisieren(clientIban) || null,
       kinder: clientKids,
       notizen: clientNotes,
       steuer_id: clientTaxId,
@@ -147,7 +159,7 @@ export default function ClientEditor({ user: userProp }: Props) {
           value={clientFamily}
         />
         <NumberInputLabel label="Kinder" numberValue={clientKids} onNumberChange={setClientKids} />
-        <TextInputLabel label="IBAN" onChange={setClientIban} value={clientIban} />
+        <IbanInputLabel onChange={setClientIban} value={clientIban} />
         <TextInputLabel label="Steuer-ID" onChange={setClientTaxId} value={clientTaxId} />
         <TextAreaLabel label="Notizen" onChange={setClientNotes} value={clientNotes} />
         {userProfile?.rolle === 'admin' && (

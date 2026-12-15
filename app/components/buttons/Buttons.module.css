@@ -2,6 +2,7 @@
   align-items: center;
   cursor: pointer;
   display: flex;
+  flex-shrink: 0; /* Beschriftung nie stauchen/abschneiden („Neue Rech…“) */
   font-weight: 700;
   gap: 0.5rem;
   height: auto;

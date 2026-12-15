@@ -1,6 +1,8 @@
 'use server';
 
 import { createClient } from '@/app/utils/supabase/server';
+import { ibanFehler, ibanNormalisieren } from '@/app/utils/iban';
+import { mandantFehler } from '@/app/utils/validierung';
 
 const AVATAR_BUCKET = 'avatare';
 
@@ -45,9 +47,15 @@ export async function profilSpeichern(werte: ProfilWerte): Promise<{ error?: str
     if (!erlaubt.includes(key)) continue;
     daten[key] = typeof wert === 'string' ? wert.trim() || null : wert ?? null;
   }
-  if (typeof daten.iban === 'string') daten.iban = daten.iban.replace(/\s/g, '').toUpperCase();
+  if (typeof daten.iban === 'string') {
+    const problem = ibanFehler(daten.iban);
+    if (problem) return { error: `IBAN: ${problem}` };
+    daten.iban = ibanNormalisieren(daten.iban) || null;
+  }
   if (typeof daten.steuer_id === 'string') daten.steuer_id = daten.steuer_id.replace(/\s/g, '');
   if (!daten.vorname || !daten.nachname) return { error: 'Vor- und Nachname sind Pflichtfelder.' };
+  const fehler = mandantFehler(daten);
+  if (fehler.length) return { error: fehler.join(' ') };
 
   const { error } = await supabase.from('user').update(daten).eq('id', profil.id);
   if (error) {

@@ -28,7 +28,7 @@ export default function TicketUpdateBox({ creator, docs, entry, users }: Props) 
 
   const hasMedia = entry.media;
   const doc = hasMedia && docs.find((d) => String(d.id) == entry.media);
-  const initial = user?.vorname.substring(1, 0);
+  const initial = (user?.vorname ?? '').slice(0, 1);
 
   // STATE
   const [visible, setVisible] = useState(false);

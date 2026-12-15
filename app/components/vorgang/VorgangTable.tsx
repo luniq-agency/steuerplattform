@@ -7,6 +7,7 @@ import Tag from "../tag/Tag";
 import { useRouter } from "next/navigation";
 import { TriangleAlert } from "lucide-react";
 import Row from "../layout/Row";
+import { formatDate, parseDate } from '@/app/utils/formats';
 
 interface Props {
     limit?: number;
@@ -41,8 +42,8 @@ export default function VorgangTable({ limit, mode = 'detailed', role = 'agentur
     const deadlineTemplate = (rowData: Vorgang) => {
         if (!rowData.due_date) return <span className="deadline deadline--empty">–</span>;
 
-        const date = new Date(rowData.due_date);
-        if (isNaN(date.getTime())) return <span className="deadline deadline--empty">–</span>;
+        const date = parseDate(rowData.due_date); // Kalendertag, nicht verschoben
+        if (!date) return <span className="deadline deadline--empty">–</span>;
 
         const today = new Date();
         today.setHours(0, 0, 0, 0);
@@ -52,7 +53,7 @@ export default function VorgangTable({ limit, mode = 'detailed', role = 'agentur
         return (
             <span
                 className={`deadline ${urgent ? 'deadline--urgent' : ''}`}
-                title={date.toLocaleDateString('de-DE')}
+                title={formatDate(rowData.due_date)}
             >
                 {formatDeadline(date)}
             </span>

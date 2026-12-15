@@ -4,7 +4,7 @@ import { ticketsLoadAll } from '@/app/actions/tickets';
 import { usersLoadAll } from '@/app/actions/users';
 
 export const metadata: Metadata = {
-  title: 'Tickets | ADVACT',
+  title: 'Vorgänge | ADVACT',
   description: '',
 };
 

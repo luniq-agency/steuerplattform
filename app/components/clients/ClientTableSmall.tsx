@@ -42,7 +42,7 @@ export function ClientTableSmall({ clients }: Props) {
         .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
         .slice(0, 10)}
     >
-      <Column body={userTemplate} header="Kunde" />
+      <Column body={userTemplate} header="Mandant" />
       <Column body={actionTemplate} header="Aktionen" />
     </DataTable>
   );

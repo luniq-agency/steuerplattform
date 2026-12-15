@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { User } from "@/app/types/Database";
 import { LAENDER_SORTIERT } from "@/app/constants/countries";
 import { createKunde, updateKunde } from "@/app/actions/kunden";
+import { kundeFehler } from '@/app/utils/validierung';
 
 interface Props {
     client?: User,
@@ -66,6 +67,12 @@ export default function KundenEditor({ client, header, onSave }: Props) {
 
     // ACTIONS
     const createClient = async () => {
+        // Name Pflicht, E-Mail-Format prüfen
+        const pruefung = kundeFehler({ name, email }, { neu: true });
+        if (pruefung.length) {
+            toast.current?.show({ severity: 'error', summary: 'Bitte Angaben prüfen', detail: pruefung.join(' '), life: 8000 });
+            return;
+        }
         setSaving(true);
         const payload = {
             ansprechpartner,

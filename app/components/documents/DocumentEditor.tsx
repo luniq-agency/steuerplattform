@@ -13,6 +13,7 @@ import { imageUploadReplace } from '@/app/actions/image';
 import { useRouter } from 'next/navigation';
 import DocumentPreviewer from './DocumentPreviewer';
 import { Dokument } from '@/app/types/docs';
+import { nachNachname } from '@/app/utils/users';
 
 interface Props {
   document: Dokument;
@@ -107,7 +108,7 @@ export default function DocumentEditor({ document, onSave, preview, users }: Pro
       ...u,
       fullName: `${u.nachname}, ${u.vorname}`,
     }))
-    .sort((a: User, b: User) => a.nachname.localeCompare(b.nachname));
+    .sort(nachNachname);
 
   return (
     <div className="row gap-l height-100 width-100">

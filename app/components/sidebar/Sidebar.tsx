@@ -9,7 +9,7 @@ import { Accordion, AccordionTab } from 'primereact/accordion';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Home from '@/app/page';
-import { BriefcaseBusiness, CalendarCheck, CalendarClock, ChartBar, Cog, Crown, File, Grid3X3, HomeIcon, List, ListCheck, LogOut, Network, Receipt, SubscriptIcon, User as UserIcon, Users } from 'lucide-react';
+import { BriefcaseBusiness, CalendarCheck, CalendarClock, ChartBar, Cog, Crown, File, Grid3X3, HomeIcon, List, ListCheck, LogOut, Network, Receipt, Repeat, SubscriptIcon, User as UserIcon, Users } from 'lucide-react';
 import Row from '../layout/Row';
 import ThemeToggle from '../theme/ThemeToggle';
 import SidebarLabel from './SidebarLabel';
@@ -21,6 +21,7 @@ export default function AdminSidebar() {
   const [expanded, setExpanded] = useState(true);
   const router = useRouter();
 
+  const isDev = process.env.NODE_ENV === 'development';
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -53,18 +54,19 @@ export default function AdminSidebar() {
         </div>
         <UserBox />
         <div className={styles.sidebarContent} style={{ flexGrow: 1 }}>
-          <AdminSidebarButton exact icon={Grid3X3} label="Dashboard" target="/admin" />
+          <AdminSidebarButton exact icon={Grid3X3} label="Home" target="/admin" />
           <AdminSidebarButton icon={ListCheck} label="Meine Vorgänge" target="/admin/vorgaenge" />
           <AdminSidebarButton icon={CalendarClock} label="Fristen" target="/admin/fristen" />
-          <AdminSidebarButton icon={Receipt} label="Belegprüfung" target="/admin/belegpruefung" />
+          <AdminSidebarButton hidden={!isDev} icon={Receipt} label="Belegprüfung" target="/admin/belegpruefung" />
           <DividerBlock height={1} />
           <SidebarLabel label="Verwaltung" />
           <AdminSidebarButton icon={Users} label="Mandanten" target="/admin/mandanten" />
-          <AdminSidebarButton icon={BriefcaseBusiness} label="Agenturpartner" target="/admin/agenturen" />
-          <AdminSidebarButton hidden={!admin} icon={File} label="Rechnungen" target="/admin/rechnungen" />
-          <AdminSidebarButton hidden={!admin} icon={SubscriptIcon} label="Abos" target="/admin/abonnements" />
-          <DividerBlock height={1} />
-          <SidebarLabel label="Steuerberater" />
+          <AdminSidebarButton icon={BriefcaseBusiness} label="Agenturen" target="/admin/agenturen" />
+          <AdminSidebarButton hidden={!admin} icon={File} label="Einnahmen" target="/admin/rechnungen" />
+          <AdminSidebarButton hidden={!admin} icon={Repeat} label="Abos" target="/admin/abonnements" />
+          <DividerBlock hidden={!isDev} height={1} />
+          <SidebarLabel hidden={!isDev}label="Steuerberater" />
+          <AdminSidebarButton hidden={!isDev} icon={Receipt} label="Übergabe" target="/admin/uebergabe" />
         </div>
         <div className={styles.sidebarContent}>
           <AdminSidebarButton icon={UserIcon} label="Mein Profil" target="/admin/profil" />
@@ -78,9 +80,9 @@ export default function AdminSidebar() {
         </div>
       </div >
       <div className={styles.navbar}>
-        <AdminNavbarButton icon={HomeIcon} label="Dashboard" target="/admin" />
-        <AdminNavbarButton icon={Users} label="Kunden" target="/admin/mandanten" />
-        <AdminNavbarButton icon={List} label="Aufgaben" target="/admin/vorgaenge" />
+        <AdminNavbarButton icon={HomeIcon} label="Home" target="/admin" />
+        <AdminNavbarButton icon={Users} label="Mandanten" target="/admin/mandanten" />
+        <AdminNavbarButton icon={List} label="Vorgänge" target="/admin/vorgaenge" />
       </div>
     </>
   );

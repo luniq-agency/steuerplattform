@@ -1,5 +1,6 @@
 import type { Task } from "@/app/types/tasks";
 import styles from "./Tasks.module.css";
+import { formatDate } from '@/app/utils/formats';
 
 interface Props {
     task: Task;
@@ -15,7 +16,7 @@ export default function TaskHeader({ task, subtaskCount }: Props) {
             </span>
             <span className={styles.status} data-status={task.status}>{task.status}</span>
             <span>{task.assignee ?? "–"}</span>
-            <span>{task.due_date ? new Date(task.due_date).toLocaleDateString("de-DE") : "–"}</span>
+            <span>{formatDate(task.due_date)}</span>
         </div>
     );
 }

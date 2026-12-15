@@ -4,7 +4,7 @@ import { fetchRechnungsposten } from "@/app/actions/invoiceitem";
 import { createKunde, fetchKundeById, fetchKundenByTeam, updateKunde } from "@/app/actions/kunden";
 import { saveInvoice } from "@/app/actions/rechnung";
 import { adminCreateInvoice } from "@/app/actions/stripe";
-import { userCreate, userLookup, usersLoadByRole, userUpdate } from "@/app/actions/users";
+import { userCreate, userLookup, mandantenFuerAuswahl, userUpdate } from "@/app/actions/users";
 import Button from "@/app/components/buttons/Button";
 import { IconButton } from "@/app/components/buttons/IconButton";
 import RechnungspostenTabelle from "@/app/components/clients/rechnungen/RechnungspostenTabelle";
@@ -24,7 +24,7 @@ import { formatCurrency, parseDate, toDateString } from "@/app/utils/formats";
 import { Plus, Trash } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Toast } from "primereact/toast";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from 'react';
 import Column from "../../layout/Column";
 import { OverlayPanel } from "primereact/overlaypanel";
 import { ContextButton } from "../../buttons/Buttons";
@@ -38,6 +38,8 @@ import { InvoiceShowcase } from "../../invoices/InvoiceShowcase";
 import { PDFViewer } from "@react-pdf/renderer";
 import TaxToggle from "../../inputs/toggle/TaxToggle";
 import { rechnungsstatus } from "@/app/constants/status/invoices";
+import { nachNachname, nameListe } from '@/app/utils/users';
+import { kundeFehler } from '@/app/utils/validierung';
 
 const rechnungTypes = [
     {
@@ -156,7 +158,7 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
     useEffect(() => {
         if (!adminMode) return;
         const fetchUsers = async () => {
-            const res = await usersLoadByRole('client');
+            const res = await mandantenFuerAuswahl();
             setUsers(res ?? []);
         };
         fetchUsers();
@@ -203,12 +205,95 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
     // KUNDEN
     const clients = users.map((a) => ({
         ...a,
-        fullName: `${a.nachname}, ${a.vorname}`,
-    })).sort((a: User, b: User) => a.nachname.localeCompare(b.nachname));
+        fullName: nameListe(a),
+    })).sort(nachNachname);
     const kundenSortiert = [...kunden].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'de'));
 
+    // VORSCHAU: Pflichtangaben prüfen, damit das PDF nicht mit leeren Daten abstürzt
+    const fehlendeAngaben = useMemo(() => {
+        const fehlt: string[] = [];
+        const leer = (v?: string | null) => !v || !v.trim();
+
+        // Allgemein
+        if (!adminMode && leer(rechnungsnummer)) fehlt.push('Rechnungsnummer');
+        if (!adminMode && !rechnungsdatum) fehlt.push('Rechnungsdatum');
+        if (!bezahlziehl) fehlt.push('Zahlungsziel');
+        if (bezahlziehl && rechnungsdatum && bezahlziehl < rechnungsdatum) fehlt.push('Zahlungsziel liegt vor dem Rechnungsdatum');
+
+        // Empfänger
+        if (adminMode ? !selectedUser : !selectedKunde && leer(name)) fehlt.push('Kunde');
+        if (leer(strasse)) fehlt.push('Straße des Kunden');
+        if (leer(plz)) fehlt.push('PLZ des Kunden');
+        if (leer(ort)) fehlt.push('Ort des Kunden');
+
+        // Posten
+        if (!positions.length) fehlt.push('Mindestens ein Rechnungsposten');
+        positions.forEach((p, i) => {
+            if (leer(p.beschreibung)) fehlt.push(`Posten ${i + 1}: Beschreibung`);
+            if (!Number.isFinite(p.gesamtpreis) || !p.einzelpreis) fehlt.push(`Posten ${i + 1}: Preis`);
+            if (!p.menge) fehlt.push(`Posten ${i + 1}: Menge`);
+        });
+
+        // Rechnungssteller (eigenes Unternehmen) – nur bei Kundenrechnungen
+        if (!adminMode) {
+            if (!team) fehlt.push('Unternehmen (kein Team aktiv)');
+            else {
+                if (leer(team.team_name)) fehlt.push('Mein Unternehmen: Firmenname');
+                if (leer(team.anschrift_strasse)) fehlt.push('Mein Unternehmen: Straße');
+                if (leer(team.anschrift_plz) || leer(team.anschrift_ort)) fehlt.push('Mein Unternehmen: PLZ und Ort');
+                if (leer(team.iban)) fehlt.push('Mein Unternehmen: IBAN');
+            }
+        }
+        return fehlt;
+    }, [adminMode, bezahlziehl, name, ort, plz, positions, rechnungsdatum, rechnungsnummer, selectedKunde, selectedUser, strasse, team]);
+
+    // Vorschau zeigt immer den aktuellen Formularstand, nicht den gespeicherten
+    const vorschauRechnung: Partial<Rechnung> = {
+        bezahlziel: bezahlziehl ?? undefined,
+        kategorie: type === 'gutschrift' ? 'gutschrift' : 'rechnung',
+        preise_inklusive: preiseInklusive,
+        rechnungsdatum: rechnungsdatum ?? new Date(),
+        rechnungsnummer: rechnungsnummer || (adminMode ? 'Wird beim Erstellen vergeben' : ''),
+        steuersatz,
+    };
+    const gewaehlterMandant = users.find((u) => Number(u.id) === Number(selectedUser));
+    const vorschauKunde = {
+        ...(kundenProfil ?? {}),
+        hausnummer, land, name, ort, plz, strasse, ust,
+    } as Kunde;
+    const vorschauUser = gewaehlterMandant
+        ? ({ ...gewaehlterMandant, hausnummer, ort, plz, strasse } as User)
+        : undefined;
+
+    const vorschauOeffnen = () => {
+        if (fehlendeAngaben.length) {
+            toast.current?.show({
+                severity: 'warn',
+                summary: 'Für die Vorschau fehlen noch Angaben',
+                detail: fehlendeAngaben.join(' · '),
+                life: 8000,
+            });
+            return;
+        }
+        setPreviewing(true);
+    };
+
     // ACTIONS
+    // Fehlende Pflichtangaben melden statt still abzubrechen
+    const pflichtangabenFehlen = () => {
+        if (!fehlendeAngaben.length) return false;
+        actions.current?.hide();
+        toast.current?.show({
+            severity: 'warn',
+            summary: 'Bitte zuerst alle Pflichtangaben ausfüllen',
+            detail: fehlendeAngaben.join(' · '),
+            life: 8000,
+        });
+        return true;
+    };
+
     const adminCreateInvoiceHandler = async () => {
+        if (pflichtangabenFehlen()) return;
         if (userProfile?.rolle !== 'admin' || !selectedUser) return;
         setSaving(true);
         const result = await adminCreateInvoice({
@@ -239,7 +324,11 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
     };
 
     const createInvoice = async () => {
-        if (!userProfile || !selectedKunde) return;
+        if (pflichtangabenFehlen()) return;
+        if (!userProfile || !selectedKunde) {
+            toast.current?.show({ severity: 'warn', summary: 'Bitte einen Kunden auswählen', detail: 'Ohne Kunden kann die Rechnung nicht gespeichert werden.' });
+            return;
+        }
         setSaving(true);
         const recipient = await fetchKundeById(selectedKunde);
         const deadline =
@@ -253,7 +342,7 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
             betrag_steuern: steuern,
             bezahlziel: toDateString(deadline),
             created_by: userProfile.id,
-            empfaenger: recipient?.name,
+            empfaenger: recipient?.name ?? '',
             hausnummer: recipient.hausnummer || '',
             kategorie: type,
             kunde: Number(selectedKunde) || null,
@@ -298,6 +387,12 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
     }
 
     const saveClient = async () => {
+        // Name Pflicht, E-Mail-Format prüfen
+        const pruefung = adminMode ? kundeFehler({ email }) : kundeFehler({ name, email }, { neu: true });
+        if (pruefung.length) {
+            toast.current?.show({ severity: 'error', summary: 'Bitte Angaben prüfen', detail: pruefung.join(' '), life: 8000 });
+            return;
+        }
         const payload = {
             email,
             hausnummer,
@@ -363,7 +458,21 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
             <Toast ref={toast} />
             <Dialog onHide={() => setPreviewing(false)} style={{ minHeight: "90vh", maxWidth: "90vw" }} visible={previewing}>
                 <PDFViewer height="100%" showToolbar style={{ minHeight: "800px" }} width="100%">
-                    <InvoiceShowcase invoice={rechnung!} kunde={kundenProfil || null} items={positions} mode={admin ? 'user' : 'kunde'} net={netto} tax={steuern} team={team!} total={brutto} />
+                    {/* Nur rendern, wenn alle Pflichtangaben da sind */}
+                    {previewing && !fehlendeAngaben.length ? (
+                        <InvoiceShowcase
+                            invoice={vorschauRechnung}
+                            items={positions}
+                            kunde={adminMode ? null : vorschauKunde}
+                            mode={adminMode ? 'user' : 'kunde'}
+                            net={netto}
+                            tax={steuern}
+                            taxMultiplier={steuersatz}
+                            team={team ?? undefined}
+                            total={brutto}
+                            user={vorschauUser}
+                        />
+                    ) : <></>}
                 </PDFViewer>
             </Dialog>
             <Dialog header="Rechnung löschen" onHide={() => setVisible(false)} style={{ maxWidth: 480 }} visible={visible}>
@@ -380,7 +489,8 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
             </OverlayPanel>
             <OverlayPanel ref={actions}>
                 <Column gap={8} padding={8}>
-                    <CheckBox checked={send} label="Per E-Mail versenden" onCheck={setSend} />
+                    {/* Versand per E-Mail nur bei Admin-Rechnungen (über Stripe) */}
+                    {adminMode && <CheckBox checked={send} label="Per E-Mail versenden" onCheck={setSend} />}
                     <Button disabled={saving} label={rechnung ? 'Speichern' : 'Erstellen'} onClick={adminMode ? adminCreateInvoiceHandler : createInvoice} mode="primary" size="small" width="100%" />
                 </Column>
             </OverlayPanel>
@@ -389,7 +499,12 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
                 <h1>{header}</h1>
                 <Row gap={4} width="fit-content">
                     {!neu && <Button label="Aktionen" mode="tertiary" onClick={(e) => op.current?.toggle(e)} size="small" />}
-                    <Button label="Vorschau" mode="tertiary" onClick={() => setPreviewing(true)} size="small" />
+                    <Button
+                        label={fehlendeAngaben.length ? `Vorschau (${fehlendeAngaben.length} fehlen)` : 'Vorschau'}
+                        mode="tertiary"
+                        onClick={vorschauOeffnen}
+                        size="small"
+                    />
                     <Button
                         /*disabled={saving || (adminMode && (!selectedUser || positions.length === 0))}*/
                         label={adminMode ? (saving ? 'Wird erstellt …' : 'Erstellen') : 'Speichern'}
@@ -419,11 +534,11 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
             </DashboardContainer>
             <DividerBlock height={1} />
             <DashboardContainer>
-                <h2>Kunde/Empfänger</h2>
+                <h2>{adminMode ? "Mandant/Empfänger" : "Kunde/Empfänger"}</h2>
                 <DividerBlock height={1} />
                 <Grid columns={2} gap={16}>
                     {admin ? (
-                        <SelectLabel filter label="Kunde" onChange={setSelectedUser} optionLabel="fullName" optionValue="id" options={clients} value={selectedUser} />
+                        <SelectLabel filter label="Mandant" onChange={setSelectedUser} optionLabel="fullName" optionValue="id" options={clients} value={selectedUser} />
                     ) : (
                         <SelectLabel filter label="Kunde" onChange={setSelectedKunde} optionLabel="name" optionValue="id" options={kundenSortiert} value={selectedKunde} />
                     )}

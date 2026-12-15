@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/app/utils/supabase/server';
 import { zielFuerRolle } from '@/app/utils/roles';
+import { profilVerknuepfen } from '@/app/utils/auth/profil';
 
 // Rückkehr von Google (OAuth) bzw. aus Bestätigungs-Mails
 export async function GET(request: Request) {
@@ -29,12 +30,9 @@ export async function GET(request: Request) {
     );
   }
 
-  const { data: profile, error: profilError } = await supabase
-    .from('user')
-    .select('rolle')
-    .eq('user_id', data.user.id)
-    .maybeSingle();
-  if (profilError) console.error('Profil nach Login nicht lesbar:', profilError);
+  // Profil sicherstellen: Einladung verknüpfen oder neues Mandanten-Profil anlegen
+  const profil = await profilVerknuepfen(data.user);
+  if (!profil) console.error('Kein Profil für Login', data.user.id);
 
-  return NextResponse.redirect(`${origin}${zielFuerRolle(profile?.rolle)}`);
+  return NextResponse.redirect(`${origin}${zielFuerRolle(profil?.rolle)}`);
 }

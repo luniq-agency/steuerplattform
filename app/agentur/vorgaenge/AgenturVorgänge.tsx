@@ -31,22 +31,24 @@ export default function AgenturVorgänge({ onSubmit }: Props) {
     const [mandanten, setMandanten] = useState<User[]>([]);
     const [tickets, setTickets] = useState<Vorgang[]>([]);
 
+    const profilId = userProfile?.id;
     useEffect(() => {
-        if (!userProfile) return;
-        const fetchDocs = async () => {
+        if (!profilId) return;
+        const laden = async () => {
             try {
-                const res = await fetchVorgaengeAgency(userProfile?.id);
+                const res = await fetchVorgaengeAgency(profilId);
                 setMandanten(res.mandanten);
                 setTickets(res.vorgaenge);
-                console.log('Mandanten:', res.mandanten);
-                console.log('Vorgänge:', res.vorgaenge)
             } catch (err) {
                 console.error(err);
             }
         };
-
-        fetchDocs();
-    }, [userProfile]);
+        laden();
+        // Auch beim Zurückkehren in den Tab aktualisieren
+        const sichtbar = () => document.visibilityState === 'visible' && laden();
+        document.addEventListener('visibilitychange', sichtbar);
+        return () => document.removeEventListener('visibilitychange', sichtbar);
+    }, [profilId]);
 
     const selectTicket = async (rowData: Vorgang) => {
         router.push(`/agentur/vorgaenge/${rowData.id}`);

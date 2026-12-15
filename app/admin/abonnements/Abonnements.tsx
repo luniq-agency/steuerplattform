@@ -72,7 +72,7 @@ export default function Abonnements({ clients }: Props) {
             <DividerBlock height={1} />
             <DataTable onRowClick={(e) => selectAbo(e.data as Abonnement)} rows={15} stripedRows value={abos}>
                 <Column field="bezeichnung" header="Bezeichnung" />
-                <Column body={clientTemplate} header="Kunde" />
+                <Column body={clientTemplate} header="Mandant" />
                 <Column body={(rowData) => formatCurrency(rowData.betrag_brutto || 0)} header="Betrag" />
                 <Column body={statusTemplate} header="Status" />
                 <Column body={(rowData) => formatDate(rowData.startdatum)} header="Startdatum" />

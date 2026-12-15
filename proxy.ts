@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { geschaeftsbereichSperre } from '@/app/utils/roles';
 
 // Welche Rolle wohin gehört
 function zielFuerRolle(rolle?: string | null): string {
@@ -69,7 +70,7 @@ export async function proxy(request: NextRequest) {
   // Rolle laden
   const { data: profil } = await supabase
     .from('user')
-    .select('rolle')
+    .select('rolle, berufsstatus')
     .eq('user_id', user.id)
     .maybeSingle();
 
@@ -80,6 +81,10 @@ export async function proxy(request: NextRequest) {
 
   // Falscher Bereich → in den eigenen Bereich
   if (bereich && !imBereich(ziel, bereich)) return weiterleiten(ziel);
+
+  // Angestellte Mandanten: keine Finanzen, Kunden, Unternehmen
+  const sperre = geschaeftsbereichSperre(pfad, profil?.rolle, profil?.berufsstatus);
+  if (sperre) return weiterleiten(sperre);
 
   return response;
 }

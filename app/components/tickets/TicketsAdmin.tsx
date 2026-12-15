@@ -84,7 +84,7 @@ export default function TicketsAdmin({ tickets, users }: Props) {
     };
 
     const notificationPayload = {
-      message: `${userProfile.vorname} ${userProfile.nachname} hat dein Ticket ${selectedTicket.name} aktualisiert.`,
+      message: `${userProfile.vorname} ${userProfile.nachname} hat deinen Vorgang ${selectedTicket.name} aktualisiert.`,
       read: false,
       recipient: client.id,
       ref: selectedTicket.id,
@@ -108,18 +108,18 @@ export default function TicketsAdmin({ tickets, users }: Props) {
         <div className="column">
           <Button
             className="button-context"
-            label="Kundendetails"
+            label="Mandantendetails"
             onClick={() => {
               op.current?.hide();
               setUserDetails(true);
             }}
           />
-          <Button className="button-context" label="Ticket übertragen" />
-          <Button className="button-context" label="Ticket schließen" />
+          <Button className="button-context" label="Vorgang übertragen" />
+          <Button className="button-context" label="Vorgang schließen" />
         </div>
       </OverlayPanel>
       <div className={styles.adminContainer}>
-        <h3>Tickets</h3>
+        <h3>Vorgänge</h3>
         <DividerBlock height={1} />
         <div className="row gap-s">
           <InputText
@@ -138,7 +138,7 @@ export default function TicketsAdmin({ tickets, users }: Props) {
         <DividerBlock height={1} />
         <DataScroller
           buffer={0.4}
-          emptyMessage="Keine Tickets gefunden"
+          emptyMessage="Keine Vorgänge gefunden"
           itemTemplate={(item) => (
             <TicketBox
               onClick={() => setSelectedTicket(item)}

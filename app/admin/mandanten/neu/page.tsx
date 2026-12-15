@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import MandantNeuAdmin from './MandantNeuAdmin';
 
 export const metadata: Metadata = {
-    title: 'Kunden anlegen | ADVACT',
+    title: 'Mandant anlegen | ADVACT',
     description: '',
 };
 

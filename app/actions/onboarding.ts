@@ -2,6 +2,9 @@
 
 import { createClient } from '@/app/utils/supabase/server';
 import { zielFuerRolle } from '@/app/utils/roles';
+import { profilVerknuepfen } from '@/app/utils/auth/profil';
+import { ibanFehler, ibanNormalisieren } from '@/app/utils/iban';
+import { mandantFehler } from '@/app/utils/validierung';
 
 const FELDER = [
   'vorname',
@@ -33,12 +36,14 @@ export async function onboardingAbschliessen(
   } = await supabase.auth.getUser();
   if (!user) return { error: 'Nicht angemeldet.' };
 
+  // Profil sicherstellen (z. B. falls kein Auth-Trigger es angelegt hat)
+  await profilVerknuepfen(user);
   const { data: profil } = await supabase
     .from('user')
     .select('id, rolle, team_aktiv')
     .eq('user_id', user.id)
-    .single();
-  if (!profil) return { error: 'Dein Profil wurde nicht gefunden.' };
+    .maybeSingle();
+  if (!profil) return { error: 'Dein Profil wurde nicht gefunden. Bitte melde dich ab und wieder an.' };
 
   if (teamWahl.modus === 'team' && teamWahl.name.trim().length < 2) {
     return { error: 'Bitte gib deinem Team einen Namen.' };
@@ -51,7 +56,14 @@ export async function onboardingAbschliessen(
     if (v === undefined) continue;
     sauber[k] = typeof v === 'string' ? v.trim() || null : v;
   }
-  if (typeof sauber.iban === 'string') sauber.iban = sauber.iban.replace(/\s/g, '').toUpperCase();
+  if (typeof sauber.iban === 'string') {
+    const problem = ibanFehler(sauber.iban);
+    if (problem) return { error: `IBAN: ${problem}` };
+    sauber.iban = ibanNormalisieren(sauber.iban);
+  }
+
+  const fehler = mandantFehler(sauber, { neu: true });
+  if (fehler.length) return { error: fehler.join(' ') };
 
   // 2. Team anlegen, falls noch keins aktiv ist
   let teamId: number | null = profil.team_aktiv ?? null;
@@ -91,7 +103,6 @@ export async function onboardingAbschliessen(
     .update({
       ...sauber,
       team_aktiv: teamId,
-      onboarding_completed: true,
       setup_complete: true,
       status: 'in_review',
     })

@@ -101,7 +101,7 @@ export default function AgenturDashboard() {
 
     return (
         <div className="page-content" style={{ padding: 16 }}>
-            <h1>Dashboard</h1>
+            <h1>Home</h1>
             <DividerBlock height={1} />
             <Grid columns={3} gap={16}>
                 <StatCard header="Mandanten im Bestand" value={clients.length} />

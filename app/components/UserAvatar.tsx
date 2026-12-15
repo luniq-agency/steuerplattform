@@ -16,12 +16,16 @@ interface Props {
   width: number;
 }
 
-export function UserAvatar({ backgroundColor, color, collapsed, fontSize, height, onClick, width }: Props) {
-  const { userProfile } = useAuth();
+export function UserAvatar({ backgroundColor, color, collapsed, fontSize, height, onClick, user, width }: Props) {
+  const { userProfile: eingeloggt } = useAuth();
+  // Vorher wurde `user` ignoriert → im Verlauf stand bei jedem Eintrag die eigene Initiale („E“)
+  const userProfile = user ?? eingeloggt;
 
   const finalHeight = height ? height : width;
 
-  const label = userProfile?.vorname ? userProfile?.vorname[0] : '';
+  const label = userProfile
+    ? `${userProfile.vorname?.[0] ?? ''}${userProfile.nachname?.[0] ?? ''}`.toUpperCase() || (userProfile.email?.[0] ?? '?').toUpperCase()
+    : '?';
   if (!userProfile?.avatar)
     return (
       <Avatar
@@ -52,8 +56,8 @@ export function UserAvatar({ backgroundColor, color, collapsed, fontSize, height
 }
 
 export function UserAvatarOther({ backgroundColor = 'var(--primary-5)', color = 'var(--primary)', fontSize, height, user, width = 32 }: Props) {
-  const firstName = user?.vorname ? user?.vorname.slice(0,1).toUpperCase() : user?.email.slice(0,2).toUpperCase();
-  const lastName = user?.nachname ? user?.nachname.slice(0,1).toUpperCase() : '';
+  const firstName = user?.vorname ? user.vorname.slice(0, 1).toUpperCase() : (user?.email ?? '?').slice(0, 2).toUpperCase();
+  const lastName = user?.nachname ? user.nachname.slice(0, 1).toUpperCase() : '';
   const label = `${firstName}${lastName}`;
 
   if (!user) return <Avatar label="?" shape="circle" />;

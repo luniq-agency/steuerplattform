@@ -3,6 +3,7 @@
 import type { Subtask } from "@/app/types/tasks";
 import { Accordion, AccordionTab } from "primereact/accordion";
 import styles from "./Tasks.module.css";
+import { formatDate } from '@/app/utils/formats';
 
 interface Props {
     subtasks: Subtask[];
@@ -23,7 +24,7 @@ export default function SubtaskList({ subtasks }: Props) {
                             <span className={styles.name}>{s.name}</span>
                             <span className={styles.status} data-status={s.status}>{s.status}</span>
                             <span>{s.assignee ?? "–"}</span>
-                            <span>{s.due_date ? new Date(s.due_date).toLocaleDateString("de-DE") : "–"}</span>
+                            <span>{formatDate(s.due_date)}</span>
                         </div>
                     }
                 >

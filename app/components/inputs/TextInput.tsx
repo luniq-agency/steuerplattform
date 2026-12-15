@@ -15,7 +15,7 @@ interface Props {
 }
 
 const modeStyles: Record<NonNullable<Props['mode']>, React.CSSProperties> = {
-    light: { backgroundColor: 'white', borderColor: 'var(--border-color)', color: 'black' },
+    light: { backgroundColor: 'var(--background-container, #fff)', borderColor: 'var(--border-color)', color: 'var(--foreground, #111)' },
     dark: { backgroundColor: '#2a2a2c', borderColor: '#2a2a2c', color: 'white' },
 };
 

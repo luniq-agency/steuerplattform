@@ -64,10 +64,14 @@ export default function Agentur({ agency, clients }: Props) {
     }
 
     const sendInvite = async () => {
+        if (!agency.email) {
+            toast.current?.show({ severity: 'error', summary: 'Keine E-Mail-Adresse', detail: 'Für diese Agentur ist keine E-Mail-Adresse hinterlegt.' });
+            return;
+        }
         setSending(true);
         try {
             await sendEmail('agentur-einladung', agency.email, {
-                NAME: agency.vorname,
+                NAME: agency.vorname ?? '',
                 URL: `${agency.id}?code=${agency.einladung_token}`,
             });
             toast.current?.show({

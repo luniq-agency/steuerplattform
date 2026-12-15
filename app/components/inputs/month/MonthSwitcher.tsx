@@ -16,10 +16,11 @@ export default function MonthSwitcher({ onChange, value }: Props) {
     const verschieben = (delta: number) => onChange(new Date(value.getFullYear(), value.getMonth() + delta, 1));
 
     return (
-        <Row alignItems="center" gap={8} width="fit-content">
+        <Row alignItems="center" gap={8} style={{ flexWrap: 'nowrap' }} width="fit-content">
             <IconButton icon={ChevronLeft} onClick={() => verschieben(-1)} />
             <Calendar
                 dateFormat="MM yy"
+                inputStyle={{ minWidth: '9.5rem', textAlign: 'center' }}
                 locale="de"
                 monthNavigator
                 onChange={(e) => e.value && onChange(e.value as Date)}

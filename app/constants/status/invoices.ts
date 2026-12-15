@@ -48,4 +48,10 @@ export const rechnungsstatus = [
     label: 'Überfällig',
     value: 'overdue',
   },
+  {
+    bg: 'var(--neutral-bg)',
+    color: 'var(--neutral-text)',
+    label: 'Storniert',
+    value: 'void',
+  },
 ];

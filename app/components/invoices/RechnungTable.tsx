@@ -19,12 +19,13 @@ import { SelectLabel } from "../inputs/select/SelectLabel";
 
 interface Props {
     emptyMessage?: string;
+    onDelete?: () => void;
     onSuccess?: () => void;
     rechnungen: Rechnung[];
     role?: string;
 }
 
-export default function RechnungTable({ emptyMessage = "Keine Rechungen gefunden", onSuccess, rechnungen, role = "agentur" }: Props) {
+export default function RechnungTable({ emptyMessage = "Keine Rechungen gefunden", onDelete, onSuccess, rechnungen, role = "agentur" }: Props) {
     const router = useRouter();
 
     // SELECTIONS
@@ -64,7 +65,11 @@ export default function RechnungTable({ emptyMessage = "Keine Rechungen gefunden
     // ACTIONS
     const invoiceDelete = async () => {
         if (!selectedInvoice) return;
+        setDeleting(true);
         await deleteInvoice(selectedInvoice.id);
+        setDeleting(false);
+        setVisible(false);
+        onDelete!();
     }
 
     const markAsPaid = async () => {

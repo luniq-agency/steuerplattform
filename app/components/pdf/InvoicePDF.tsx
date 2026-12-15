@@ -65,9 +65,7 @@ export function InvoicePDF({ invoice, items, recipient }: Props) {
             <Text style={styles.title}>Rechnung</Text>
             <Text style={{ fontSize: 10, marginTop: 4 }}>Nr. {invoice.invoice_number}</Text>
             <Text style={{ fontSize: 10 }}>
-              {invoice.invoice_date
-                ? new Date(invoice.invoice_date).toLocaleDateString('de-DE')
-                : ''}
+              {invoice.invoice_date ? formatDate(invoice.invoice_date) : ''}
             </Text>
           </View>
         </View>

@@ -58,13 +58,13 @@ export default function AdminDashboard() {
 
   return (
     <div className="page-content">
-      <h1 className={styles.h1}>Dashboard</h1>
+      <h1 className={styles.h1}>Home</h1>
       <DividerBlock height={1} />
       <Grid columns={2} gap={16}>
-        <StatCard header="Offene Aufgaben" icon={ListCheck} value={tasks.length} />
+        <StatCard header="Offene Vorgänge" icon={ListCheck} value={tasks.length} />
         <StatCard header="Anmeldungen (Dieser Monat)" icon={Users} value={registrations ?? 0} />
         <DashboardContainer
-          header="Offene Aufgaben"
+          header="Offene Vorgänge"
           target="/admin/vorgaenge"
           targetLabel="Alle ansehen"
         >

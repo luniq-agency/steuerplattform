@@ -4,7 +4,7 @@ import { adminsLoadAll } from '@/app/actions/admin';
 import { putBenachrichtigung } from '@/app/actions/notification';
 import { uploadLinkSenden } from '@/app/actions/uploadLink';
 import { usersLoadAll } from '@/app/actions/users';
-import { fetchVorgaengeAll, fetchVorgangAufgaben, fetchVorgangById, fetchVorgangUpdates, patchVorgang, patchVorgangAufgabe, putVorgang, putVorgangAufgabe, putVorgangUpdate } from '@/app/actions/vorgang/vorgang';
+import { fetchVorgaengeAll, fetchVorgangAufgaben, fetchVorgangById, fetchVorgangUpdates, patchVorgang, patchVorgangAufgabe, putVorgang, putVorgangAufgabe, putVorgangUpdate, vorgangOeffnen } from '@/app/actions/vorgang/vorgang';
 import Button from '@/app/components/buttons/Button';
 import { ContextButton } from '@/app/components/buttons/Buttons';
 import { IconButton } from '@/app/components/buttons/IconButton';
@@ -37,6 +37,7 @@ import { TabPanel, TabView } from 'primereact/tabview';
 import { Timeline } from 'primereact/timeline';
 import { Toast } from 'primereact/toast';
 import { useEffect, useRef, useState } from 'react';
+import VorgangDokumente, { useVorgangDokumente, VerlaufDokumentLinks } from '@/app/components/vorgang/VorgangDokumente';
 
 const arten = [
   {
@@ -93,7 +94,9 @@ export default function Vorgänge() {
   const [zustaendig, setZustaendig] = useState('advact');
 
   // SELECTIONS
-  const [selectedClient, setSelectedClient] = useState<User | null>(null);
+  const [selectedClient, setSelectedClient] = useState<User | null>(null); // Mandant des geöffneten Vorgangs
+  const [neuerMandant, setNeuerMandant] = useState<User | null>(null);     // Auswahl im Dialog „Neuer Vorgang“
+  const [linkSenden, setLinkSenden] = useState(true);                      // Aufgabe „Dokument hochladen“
   const [selectedVorgang, setSelectedVorgang] = useState<Vorgang | null>(null);
 
   // STATES
@@ -122,6 +125,9 @@ export default function Vorgänge() {
     fetchData();
   }, [userProfile]);
 
+  // Alle Dokumente des Vorgangs (am Vorgang + an Verlaufseinträgen)
+  const vorgangDokumente = useVorgangDokumente(selectedVorgang, updates);
+
   // TEMPLATES
   const customContent = (item: Vorgangupdate) => {
     const autor = findUser(item.created_by, users);
@@ -136,6 +142,7 @@ export default function Vorgänge() {
           </span>
         </Row>
         <span className="text-s" style={{ whiteSpace: 'pre-line' }}>{item.body}</span>
+        <VerlaufDokumentLinks dokumente={vorgangDokumente} ids={item.dokumente} />
       </Column>
     );
   };
@@ -147,14 +154,42 @@ export default function Vorgänge() {
   // ACTIONS
   const createAufgabe = async () => {
     if (!selectedVorgang) return;
+    // Pflichtfelder mit Meldung prüfen (statt still zu sperren)
+    const fehlt = [
+      !name.trim() && 'Bezeichnung fehlt.',
+      art === 'rueckfrage' && !message.trim() && 'Bei einer Rückfrage ist die Nachricht an den Mandanten Pflicht.',
+    ].filter(Boolean) as string[];
+    if (fehlt.length) {
+      toast.current?.show({ severity: 'warn', summary: 'Bitte Angaben ergänzen', detail: fehlt.join(' '), life: 6000 });
+      return;
+    }
     setSavingAufgabe(true);
     try {
       await putVorgangAufgabe({ erledigt: false, name, vorgang: selectedVorgang.id });
       if (zustaendig == 'mandant') await patchVorgang({ bearbeiter: selectedVorgang.user }, selectedVorgang.id);
       if (zustaendig == 'steuerberater') await patchVorgang({ bearbeiter: 11 }, selectedVorgang.id);
-      if (art == 'dokument') {
+      if (art == 'rueckfrage' && uploadEmpfaenger && userProfile) {
+        await putVorgangUpdate({
+          body: `Rückfrage an ${uploadEmpfaenger.vorname ?? 'den Mandanten'}: ${message.trim()}`,
+          created_by: userProfile.id,
+          vorgang: selectedVorgang.id,
+        });
+        await putBenachrichtigung(
+          {
+            body: message.trim(),
+            gelesen: false,
+            user: uploadEmpfaenger.id,
+            ref: String(selectedVorgang.id),
+            title: `Rückfrage zu „${selectedVorgang.titel ?? 'deinem Vorgang'}“`,
+            type: 'vorgang',
+          },
+          uploadEmpfaenger
+        );
+      }
+      if (art == 'dokument' && linkSenden && uploadEmpfaenger?.email) {
         const link = await uploadLinkSenden(Number(selectedVorgang.user ?? selectedVorgang.created_by), selectedVorgang.id, message);
         if (link.error) toast.current?.show({ severity: 'warn', summary: 'Upload-Link nicht gesendet', detail: link.error });
+        else toast.current?.show({ severity: 'success', summary: 'Upload-Link gesendet', detail: `an ${link.gesendetAn}` });
       }
       const [aufgabenRes, res, updateRes] = await Promise.all([
         fetchVorgangAufgaben(selectedVorgang.id),
@@ -166,6 +201,9 @@ export default function Vorgänge() {
       setUpdates(updateRes);
       setCreating(false);
       setName('');
+      setMessage('');
+      setArt('aufgabe');
+      setLinkSenden(true);
     } catch (err) {
       console.error('Aufgabe konnte nicht erstellt werden:', err);
       toast.current?.show({
@@ -188,7 +226,7 @@ export default function Vorgänge() {
         kategorie,
         status: 'in_bearbeitung',
         titel,
-        user: selectedClient?.id,
+        user: neuerMandant?.id,
       };
       const vor = await putVorgang(payload);
       await putVorgangUpdate({
@@ -202,7 +240,7 @@ export default function Vorgänge() {
       setCreatingVorgang(false);
       setBeschreibung('');
       setKategorie('steuern');
-      setSelectedClient(null);
+      setNeuerMandant(null);
       setTitel('');
       toast.current?.show({ severity: 'success', summary: 'Vorgang erstellt' });
     } catch (err) {
@@ -301,15 +339,18 @@ export default function Vorgänge() {
   const creator = createdBy ? `${createdBy.nachname}, ${createdBy.vorname}` : '';
   const status = vorgang_status.find((v) => v.value == selectedVorgang?.status);
 
+  // Empfänger des Upload-Links: verknüpfter Mandant, sonst Ersteller
+  const uploadEmpfaenger = selectedVorgang ? findUser(selectedVorgang.user ?? selectedVorgang.created_by, users) : null;
+
   // CHECKS
-  const vorgangValid = titel && selectedClient && kategorie;
+  const vorgangValid = titel && neuerMandant && kategorie;
 
   useEffect(() => {
     if (!selectedVorgang || selectedVorgang.status != 'neu') return;
-    const vorgangOeffnen = async () => {
+    const beimOeffnen = async () => {
       try {
-        // patchVorgang schreibt „… hat den Vorgang geöffnet.“ in den Verlauf
-        await patchVorgang({ status: 'in_bearbeitung' }, selectedVorgang.id);
+        // nur beim ersten Öffnen (atomar) – genau ein Verlaufseintrag
+        if (!(await vorgangOeffnen(selectedVorgang.id))) return;
         const [res, resVorgang, updateRes] = await Promise.all([
           fetchVorgangById(selectedVorgang.id),
           fetchVorgaengeAll(),
@@ -322,8 +363,8 @@ export default function Vorgänge() {
         console.log(err);
       }
     }
-    vorgangOeffnen();
-  }, [selectedVorgang])
+    beimOeffnen();
+  }, [selectedVorgang?.id, selectedVorgang?.status]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // SELECTED
   const assignee = users.find((u) => u.id == selectedVorgang?.bearbeiter);
@@ -341,7 +382,7 @@ export default function Vorgänge() {
           <TextInputLabel label="Name des Vorgangs" onChange={setTitel} value={titel} />
           <TextAreaLabel label="Beschreibung (optional)" onChange={setBeschreibung} value={beschreibung} />
           <SelectLabel label="Kategorie" onChange={setKategorie} options={ticket_options} value={kategorie} />
-          <UserSelectLabel label="Mandant" onChange={setSelectedClient} options={clients} value={selectedClient} />
+          <UserSelectLabel label="Mandant" onChange={setNeuerMandant} options={clients} value={neuerMandant} />
           <Button disabled={!vorgangValid || savingVorgang} label="Vorgang erstellen" onClick={createVorgang} />
         </Column>
       </Dialog>
@@ -350,8 +391,33 @@ export default function Vorgänge() {
           <TextInputLabel label="Bezeichnung" onChange={setName} value={name} />
           <SelectLabel label="Zuständig" onChange={setZustaendig} options={zustaendigkeit} value={zustaendig} />
           <SelectLabel label="Art" onChange={setArt} options={arten} value={art} />
-          {['dokument', 'rueckfrage'].includes(art) && <TextAreaLabel label="Nachricht an den Kunden" onChange={setMessage} rows={2} value={message} />}
-          <Button disabled={!name || savingAufgabe} label="Aufgabe erstellen" onClick={createAufgabe} width="100%" />
+          {['dokument', 'rueckfrage'].includes(art) && (
+            <TextAreaLabel
+              additional={art === 'rueckfrage' ? '*' : '(optional)'}
+              label="Nachricht an den Mandanten"
+              onChange={setMessage}
+              rows={art === 'rueckfrage' ? 4 : 2}
+              value={message}
+            />
+          )}
+          {art === 'dokument' && (
+            <Column gap={8}>
+              <CheckBox checked={linkSenden && !!uploadEmpfaenger?.email} label="Upload-Link jetzt per E-Mail senden" onCheck={setLinkSenden} />
+              <span className="text-meta">
+                {!uploadEmpfaenger?.email
+                  ? 'Für diesen Mandanten ist keine E-Mail-Adresse hinterlegt – es wird kein Link verschickt.'
+                  : linkSenden
+                    ? `Beim Erstellen erhält ${uploadEmpfaenger.vorname ?? 'der Mandant'} sofort eine E-Mail an ${uploadEmpfaenger.email} mit einem sicheren Link (14 Tage gültig), über den Dokumente hochgeladen werden können. Die Nachricht oben steht in der E-Mail.`
+                    : 'Es wird keine E-Mail verschickt. Den Link kannst du später über „Dokumente anfordern“ senden.'}
+              </span>
+            </Column>
+          )}
+          <Button
+            disabled={savingAufgabe}
+            label={savingAufgabe ? 'Wird erstellt …' : art === 'dokument' && linkSenden && uploadEmpfaenger?.email ? 'Aufgabe erstellen & Link senden' : 'Aufgabe erstellen'}
+            onClick={createAufgabe}
+            width="100%"
+          />
         </Column>
       </Dialog>
       <Toast ref={toast} />
@@ -414,7 +480,6 @@ export default function Vorgänge() {
                       <DetailField label="Fällig bis" value={dueDate} />
                       <DetailField label="Vorgangs-ID" value={selectedVorgang.id} />
                     </Grid>
-                    <DividerLine />
                   </Column>
                 </DashboardContainer>
                 <DividerBlock height={1} />
@@ -424,7 +489,7 @@ export default function Vorgänge() {
                     <IconButton bg="var(--button-secondary)" color="white" icon={Plus} onClick={() => setCreating(true)} round />
                   </Row>
                   <Column>
-                    {aufgaben.map((a, i) => <CheckBox checked={a.erledigt || false} key={i} label={a.name} onCheck={(v) => toggleAufgabe(a, v)} />)}
+                    {aufgaben.map((a, i) => <CheckBox checked={a.erledigt || false} key={i} label={a.name ?? ''} onCheck={(v) => toggleAufgabe(a, v)} />)}
                   </Column>
                 </DashboardContainer>
               </TabPanel>
@@ -436,9 +501,17 @@ export default function Vorgänge() {
                   </Column>
                 </DashboardContainer>
               </TabPanel>
-              <TabPanel header="Kundendaten">
+              <TabPanel header={`Dokumente${vorgangDokumente.length ? ` (${vorgangDokumente.length})` : ''}`}>
                 <DashboardContainer>
-                  <h2>Kundendaten</h2>
+                  <Column>
+                    <h2>Dokumente</h2>
+                    <VorgangDokumente dokumente={vorgangDokumente} updates={updates} users={users} />
+                  </Column>
+                </DashboardContainer>
+              </TabPanel>
+              <TabPanel header="Mandantendaten">
+                <DashboardContainer>
+                  <h2>Mandantendaten</h2>
                   <DividerBlock height={1} />
                   <Grid columns={5} gap={16}>
                     <DetailField label="Name" value={`${selectedClient?.nachname}, ${selectedClient?.vorname}`} />
@@ -456,9 +529,9 @@ export default function Vorgänge() {
                 <DashboardContainer>
                   <h2>Steuer-Daten</h2>
                   <DividerBlock height={1} />
-                  <span>Steuer-ID und IBAN liegen verschlüsselt in der Kundenakte. Jede Einsicht wird protokolliert.</span>
+                  <span>Steuer-ID und IBAN liegen verschlüsselt in der Mandantenakte. Jede Einsicht wird protokolliert.</span>
                   <DividerBlock height={1} />
-                  <Button label="In der Kundenakte einsehen" mode='tertiary' size='small' />
+                  <Button label="In der Mandantenakte einsehen" mode='tertiary' size='small' />
                 </DashboardContainer>
               </TabPanel>
             </TabView>

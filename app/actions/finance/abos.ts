@@ -46,7 +46,7 @@ const datum = (unix: number | null | undefined) =>
   unix ? new Date(unix * 1000).toISOString().slice(0, 10) : null;
 
 const gueltigePosten = (positionen: TempPosten[]) =>
-  positionen.filter((p) => p.beschreibung.trim() && p.einzelpreis > 0 && p.menge > 0);
+  positionen.filter((p) => (p.beschreibung ?? '').trim() && p.einzelpreis > 0 && p.menge > 0);
 
 const summen = (positionen: TempPosten[], steuersatz: number) => {
   const netto = Math.round(positionen.reduce((s, p) => s + p.menge * p.einzelpreis, 0) * 100) / 100;
@@ -63,7 +63,7 @@ async function aboPosten(
   const items = [];
   for (const p of positionen) {
     const produkt = await stripe().products.create(
-      { name: p.beschreibung.trim(), metadata: { advact_abo_id: String(aboId) } },
+      { name: (p.beschreibung ?? '').trim(), metadata: { advact_abo_id: String(aboId) } },
       { idempotencyKey: `${keyPrefix}-produkt-${p.id}` }
     );
     items.push({
@@ -207,10 +207,10 @@ export async function adminUpdateAbo(
 
     // Posten nur ersetzen, wenn sie sich geändert haben
     const postenGeaendert =
-      JSON.stringify(positionen.map((p) => [p.beschreibung.trim(), p.menge, p.einzelpreis])) !==
+      JSON.stringify(positionen.map((p) => [(p.beschreibung ?? '').trim(), p.menge, p.einzelpreis])) !==
       JSON.stringify(
         (lokal.positionen as TempPosten[]).map((p) => [
-          p.beschreibung.trim(),
+          (p.beschreibung ?? '').trim(),
           p.menge,
           p.einzelpreis,
         ])

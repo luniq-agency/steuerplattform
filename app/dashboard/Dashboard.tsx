@@ -8,7 +8,7 @@ import Loader from '@/app/components/Loader';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Grid from '../components/layout/Grid';
 import StatCard from '../components/cards/StatCard';
-import { ArrowDownLeft, ArrowUpRight, Euro, Plus } from 'lucide-react';
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, Euro, Plus } from 'lucide-react';
 import Row from '../components/layout/Row';
 import DashboardContainer from '../components/layout/DashboardContainer';
 import Button from '../components/buttons/Button';
@@ -22,6 +22,8 @@ import { fetchVorgaengeByClient } from '../actions/vorgang/vorgang';
 import { useRouter } from 'next/navigation';
 import { fetchRechnungenByTeam } from '../actions/documents/rechnungen';
 import { Rechnung } from '../types/rechnung/Rechnungen';
+import { istAngestellt } from '@/app/utils/roles';
+import LineChart from '../components/charts/LineChart';
 
 export default function Dashboard() {
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -82,6 +84,9 @@ export default function Dashboard() {
   );
   const monatName = new Date().toLocaleDateString('de-DE', { month: 'long' });
 
+  // ROLES
+  const isEmployed = userProfile?.berufsstatus == 'employed';
+
   if (!user || !userProfile) return null;
 
   return (
@@ -89,47 +94,50 @@ export default function Dashboard() {
       <Row alignItems='center' justifyContent='space-between'>
         <h1>Hallo, {userProfile?.vorname}!</h1>
       </Row>
+      {!istAngestellt(userProfile.berufsstatus) && (
+        <>
+          <DividerBlock height={1} />
+          <Grid columns={3} gap={16}>
+            <StatCard
+              disclaimer={`${monatName}, netto`}
+              header={`Einnahmen (${kennzahlen.einnahmenAnzahl})`}
+              icon={ArrowDownLeft}
+              mode="currency"
+              value={kennzahlen.einnahmen}
+            />
+            <StatCard
+              disclaimer={`${monatName}, netto`}
+              header={`Ausgaben (${kennzahlen.ausgabenAnzahl})`}
+              icon={ArrowUpRight}
+              mode="currency"
+              value={kennzahlen.ausgaben}
+            />
+            <StatCard
+              disclaimer={`${monatName}, Einnahmen − Ausgaben`}
+              header="Gewinn (vor Steuern)"
+              icon={Euro}
+              mode="currency"
+              value={kennzahlen.gewinn}
+            />
+          </Grid>
+        </>
+      )}
       <DividerBlock height={1} />
-      <Grid columns={3} gap={16}>
-        <StatCard
-          disclaimer={`${monatName}, netto`}
-          header={`Einnahmen (${kennzahlen.einnahmenAnzahl})`}
-          icon={ArrowDownLeft}
-          mode="currency"
-          value={kennzahlen.einnahmen}
-        />
-        <StatCard
-          disclaimer={`${monatName}, netto`}
-          header={`Ausgaben (${kennzahlen.ausgabenAnzahl})`}
-          icon={ArrowUpRight}
-          mode="currency"
-          value={kennzahlen.ausgaben}
-        />
-        <StatCard
-          disclaimer={`${monatName}, Einnahmen − Ausgaben`}
-          header="Umsatz (vor Steuern)"
-          icon={Euro}
-          mode="currency"
-          value={kennzahlen.umsatz}
-        />
-      </Grid>
-      <DividerBlock height={1} />
-      <Grid columns={2}>
-        <DashboardContainer>
-          <Row alignItems='center' justifyContent='space-between'>
-            <h2>Meine Vorgänge</h2>
-            <Button icon={Plus} label="Neuer Vorgang" mode="tertiary" size="small" />
-          </Row>
-          <DividerBlock height={1.5} />
+      <Grid columns={2} grow>
+        <DashboardContainer button={<Button icon={Plus} label="Neuer Vorgang" mode="tertiary" size="small" />} header="Meine Vorgänge">
           <DataTable value={tickets}>
             <Column field="titel" header="Name" />
             <Column header="Status" />
           </DataTable>
         </DashboardContainer>
-        <DashboardContainer>
-          <h2>Meine Vorgänge</h2>
+        <DashboardContainer button={<Button icon={ArrowRight} label="Zu den Finanzen" link="/dashboard/finanzen" mode="tertiary" size="small" />} header="Finanzen" hidden={isEmployed} >
+          Test
+        </DashboardContainer>
+        <DashboardContainer button={<Button icon={ArrowRight} label="Überblick Gehalt" link="/dashboard/lohn-gehalt" mode="tertiary" size="small" />} header="Lohn & Gehalt" hidden={isEmployed} >
+          Kein Gehalt zu bezahlen.
         </DashboardContainer>
       </Grid>
+      <DividerBlock height={1} />
     </div>
   );
 }

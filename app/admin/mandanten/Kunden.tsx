@@ -113,9 +113,9 @@ export default function Kunden() {
     return (
         <div className="page-content">
             <Row alignItems="center" justifyContent="space-between">
-                <h1>Kunden</h1>
+                <h1>Mandanten</h1>
                 <Link href="/admin/mandanten/neu">
-                    <Button icon={Plus} label="Neuer Kunde" mode="secondary" size="small" />
+                    <Button icon={Plus} label="Neuer Mandant" mode="secondary" size="small" />
                 </Link>
             </Row>
             <DividerBlock height={2} />
@@ -138,7 +138,7 @@ export default function Kunden() {
                 </Row>
                 <Row alignItems="center" gap={8} width="fit-content">
                     {auswahl.length > 0 && <UserSelectLabel maxWidth={300} onChange={setSelectedAgent} options={agenturisten} placeholder='Agenturist auswählen' value={selectedAgent} />}
-                    {auswahl.length > 0 && <Button label="Kunden zuordnen" mode="primary" onClick={assignClient} size="small" />}
+                    {auswahl.length > 0 && <Button label="Mandanten zuordnen" mode="primary" onClick={assignClient} size="small" />}
                 </Row>
             </Row>
             <DividerBlock height={1} />

@@ -4,34 +4,13 @@ import { createClient } from '@/app/utils/supabase/server';
 import { redirect } from 'next/navigation';
 import { zielFuerRolle } from '../utils/roles';
 import { authFehler } from '../utils/authFehler';
+import { profilVerknuepfen } from '../utils/auth/profil';
 
 export async function getEmails() {
   const supabase = await createClient();
   const { data, error } = await supabase.from('user').select('email').is('user_id', null);
   if (error) throw new Error(error.message);
   return data.map((u) => u.email);
-}
-
-export async function inviteSignUp(email: string, password: string) {
-  const supabase = await createClient();
-
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: { emailRedirectTo: `${process.env.NEXT_PUBLIC_BASE_URL}/auth/callback` },
-  });
-
-  if (error) return { error: error.message };
-  if (!data.session) return { needsConfirmation: true };
-
-  const { data: profil } = await supabase
-    .from('user')
-    .insert({ setup_complete: true })
-    .select('rolle')
-    .eq('user_id', data.user!.id)
-    .maybeSingle();
-
-  return { ziel: profil?.rolle === 'agency' ? '/agentur' : '/admin' };
 }
 
 export async function login(email: string, password: string) {
@@ -43,13 +22,9 @@ export async function login(email: string, password: string) {
     return { error: error.message };
   }
 
-  const { data: userData } = await supabase
-    .from('user')
-    .select('rolle')
-    .eq('user_id', data.user.id)
-    .maybeSingle();
-
-  return { ziel: zielFuerRolle(userData?.rolle) };
+  // Profil sicherstellen (verknüpft auch eine offene Einladung mit gleicher E-Mail)
+  const profil = await profilVerknuepfen(data.user);
+  return { ziel: zielFuerRolle(profil?.rolle) };
 }
 
 export async function resetPassword(email: string) {
@@ -79,9 +54,10 @@ export async function signUp(email: string, password: string) {
     return { error: authFehler(error) };
   }
 
-  if (!data.session) return { needsConfirmation: true };
+  if (!data.session || !data.user) return { needsConfirmation: true };
 
-  return { ziel: '/onboarding' };
+  const profil = await profilVerknuepfen(data.user);
+  return { ziel: profil?.rolle === 'client' ? '/onboarding' : zielFuerRolle(profil?.rolle) };
 }
 
 export async function signInWithGoogle() {

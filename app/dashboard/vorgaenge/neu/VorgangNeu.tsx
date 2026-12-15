@@ -106,11 +106,11 @@ export default function VorgangNeu() {
 
     // BENACHRICHTIGUNG
     const notificationPayload = {
-      message: `${userProfile?.vorname} ${userProfile?.nachname} hat das Ticket ${ticketName} erstellt.`,
+      message: `${userProfile?.vorname} ${userProfile?.nachname} hat den Vorgang „${ticketName}“ erstellt.`,
       read: false,
       recipient: assignee.id,
       ref: String(res.id),
-      title: 'Neues Ticket erstellt',
+      title: 'Neuer Vorgang erstellt',
       type: 'vorgang',
     };
     await putBenachrichtigung(notificationPayload, assignee);
@@ -145,7 +145,7 @@ export default function VorgangNeu() {
         <h2>Allgemeine Informationen</h2>
         <DividerBlock height={1} />
         <Grid columns={2} gap={16}>
-          <TextInputLabel label="Name des Tickets" onChange={setTicketName} value={ticketName} />
+          <TextInputLabel label="Name des Vorgangs" onChange={setTicketName} value={ticketName} />
           <SelectLabel label="Kategorie" onChange={setTicketCategory} optionLabel='label' optionValue="value" options={ticket_options} value={ticketCategory} />
           <TextAreaLabel
             label="Beschreibe dein Anliegen"

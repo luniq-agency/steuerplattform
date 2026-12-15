@@ -2,8 +2,10 @@
 
 import { Client, User } from '../types/Database';
 import { createClient } from '@/app/utils/supabase/server';
+import { mandantFehler, pruefenOderWerfen } from '@/app/utils/validierung';
 
 export async function clientInvite(userData: Partial<User>) {
+  pruefenOderWerfen(mandantFehler(userData, { neu: true }));
   const supabase = await createClient();
 
   //CLIENT
@@ -129,6 +131,7 @@ export async function clientLookupFromUser(id: string): Promise<Client> {
 }
 
 export async function clientUpdate(data: Partial<User>, id: string) {
+  pruefenOderWerfen(mandantFehler(data));
   const supabase = await createClient();
 
   const { data: created, error } = await supabase.from('user').update(data).eq('id', id).select();

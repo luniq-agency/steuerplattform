@@ -9,7 +9,7 @@ export type Abonnement = {
   created_at: string;
   created_by: number | null;
   mandant: number;
-  bezeichnung: string;
+  bezeichnung: string | null;
   intervall: AboIntervall;
   positionen: TempPosten[];
   betrag_netto: number;

@@ -5,6 +5,7 @@ import { User } from '@/app/types/Database';
 import { IconButton } from '../buttons/IconButton';
 import styles from './Inputs.module.css';
 import { X } from 'lucide-react';
+import { nachNachname } from '@/app/utils/users';
 
 interface Props {
   filter?: boolean;
@@ -84,7 +85,7 @@ export function UserSelectLabel({ label, maxWidth, onChange, options, placeholde
       ...a,
       fullName: `${a.nachname}, ${a.vorname}`,
     }))
-    .sort((a: User, b: User) => a.nachname.localeCompare(b.nachname));
+    .sort(nachNachname);
 
   const matchedValue = userOptions.find((o) => o.id === value?.id) ?? null;
 

@@ -104,6 +104,14 @@ export const family_options = [
     value: 'married',
   },
   {
+    label: 'Verwitwet',
+    value: 'widowed',
+  },
+  {
+    label: 'Dauernd getrennt lebend',
+    value: 'separated',
+  },
+  {
     label: 'Geschieden',
     value: 'divorced',
   },

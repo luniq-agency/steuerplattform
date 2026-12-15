@@ -5,13 +5,16 @@ import TextInput from '../inputs/TextInput';
 import { useState } from 'react';
 import Button from '../buttons/Button';
 import Column from '../layout/Column';
-import { inviteSignUp } from '@/app/actions/auth';
+import { einladungAnnehmen } from '@/app/actions/einladung';
 
 interface Props {
     email: string;
+    id: number;
+    token: string;
+    vorname?: string;
 }
 
-export default function InviteForm({ email }: Props) {
+export default function InviteForm({ email, id, token, vorname }: Props) {
     const [password, setPassword] = useState('');
     const [passwordRepeat, setPasswordRepeat] = useState('');
     const [error, setError] = useState('');
@@ -25,12 +28,20 @@ export default function InviteForm({ email }: Props) {
         if (password !== passwordRepeat) return setError('Die Passwörter stimmen nicht überein.');
 
         setSubmitting(true);
-        const result = await inviteSignUp(email, password);
-        setSubmitting(false);
-
-        if (result.error) return setError(result.error);
-        if (result.needsConfirmation) return setInfo('Bitte bestätige deine E-Mail-Adresse über den Link, den wir dir geschickt haben.');
-        if (result.ziel) window.location.assign(result.ziel);
+        try {
+            const result = await einladungAnnehmen(id, token, password);
+            if (result.error) {
+                setError(result.error);
+                setSubmitting(false);
+                return;
+            }
+            setInfo('Dein Konto ist aktiviert. Du wirst weitergeleitet …');
+            window.location.assign(result.ziel ?? '/');
+        } catch (err) {
+            console.error('Einladung fehlgeschlagen:', err);
+            setError('Dein Konto konnte nicht aktiviert werden. Bitte lade die Seite neu und versuche es erneut.');
+            setSubmitting(false);
+        }
     };
 
     if (info) return <p style={{ textAlign: 'center' }}>{info}</p>;
@@ -38,7 +49,7 @@ export default function InviteForm({ email }: Props) {
     return (
         <form className={styles.authForm} onSubmit={kontoAnlegen}>
             <Column>
-                <h1 style={{ textAlign: 'center' }}>Willkommen bei ADVACT!</h1>
+                <h1 style={{ textAlign: 'center' }}>Willkommen bei ADVACT{vorname ? `, ${vorname}` : ''}!</h1>
                 <p style={{ textAlign: 'center' }}>
                     Lege ein Passwort fest, um dein Konto für <strong>{email}</strong> zu aktivieren.
                 </p>

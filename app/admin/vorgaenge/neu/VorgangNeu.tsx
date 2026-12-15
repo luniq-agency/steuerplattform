@@ -29,6 +29,7 @@ import { sanitizeFileName } from '@/app/utils/sanitize';
 import { UserSelectLabel } from '@/app/components/inputs/select/UserSelectLabel';
 import { DatePicker } from '@/app/components/forms/datepicker/DatePicker';
 import { usersLoadAll, usersLoadByRole } from '@/app/actions/users';
+import { toDateString } from '@/app/utils/formats';
 
 type LokaleDatei = { id: string; file: File; name: string };
 
@@ -142,7 +143,7 @@ export default function AdminVorgangNeu({ vorauswahl = null }: Props) {
                 beschreibung: ticketDescription,
                 created_by: userProfile.id,
                 dokumente: dokumentIds,
-                due_date: dueDate || undefined,
+                due_date: toDateString(dueDate) ?? undefined, // als Kalendertag speichern
                 kategorie: ticketCategory,
                 last_updated: new Date(),
                 opened_advact: false,

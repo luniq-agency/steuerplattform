@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ContextButton, PrimaryButton } from '../buttons/Buttons';
 import { ArrowLeftRight, ArrowRightLeft, Repeat2 } from 'lucide-react';
 import SubscriptionEditor from '../subscriptions/SubscriptionEditor';
+import { nachNachname } from '@/app/utils/users';
 
 interface Props {
   client: User;
@@ -37,7 +38,7 @@ export default function ClientActions({ client }: Props) {
     setSelectedAgent(null);
     toast.current?.show({
       severity: 'success',
-      summary: 'Kunde übertragen',
+      summary: 'Mandant übertragen',
       detail: 'Der kunde wurde erfolgreich an den Bearbeiter übertragen.',
     });
   };
@@ -57,7 +58,7 @@ export default function ClientActions({ client }: Props) {
       <Toast ref={toast} />
       <Dialog
         draggable={false}
-        header="Kunden übertragen"
+        header="Mandanten übertragen"
         onHide={() => setVisible(false)}
         style={{ maxWidth: 400, width: '100%' }}
         visible={visible}
@@ -73,13 +74,13 @@ export default function ClientActions({ client }: Props) {
                 ...a,
                 fullName: `${a.nachname}, ${a.vorname}`,
               }))
-              .sort((a: User, b: User) => a.nachname.localeCompare(b.nachname))}
+              .sort(nachNachname)}
             placeholder="Agenten wählen"
             value={selectedAgent}
           />
           <PrimaryButton
             disabled={!selectedAgent}
-            label="Kunden übertragen"
+            label="Mandanten übertragen"
             onClick={transferClient}
           />
         </div>
@@ -88,7 +89,7 @@ export default function ClientActions({ client }: Props) {
         <div className="column gap-xs">
           <ContextButton
             icon={ArrowLeftRight}
-            label="Kunden übertragen"
+            label="Mandanten übertragen"
             onClick={(e) => {setVisible(true);op.current?.toggle(e)}}
           />
         </div>

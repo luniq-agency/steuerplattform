@@ -101,10 +101,10 @@ export default function Finanzen() {
                 />
                 <StatCard
                     disclaimer="Einnahmen − Ausgaben"
-                    header="Umsatz (vor Steuern)"
+                    header="Gewinn (vor Steuern)"
                     icon={Euro}
                     mode="currency"
-                    value={kennzahlen.umsatz}
+                    value={kennzahlen.gewinn}
                 />
             </Grid>
             <DividerBlock height={1} />

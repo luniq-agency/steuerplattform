@@ -20,6 +20,9 @@ import Column from "../../layout/Column";
 import { IconButton } from "../../buttons/IconButton";
 import { Copy } from "lucide-react";
 import { User } from "@/app/types/Database";
+import IbanInputLabel from '@/app/components/forms/IbanInputLabel';
+import { ibanNormalisieren } from '@/app/utils/iban';
+import { geburtsdatumFehler, mandantFehler } from '@/app/utils/validierung';
 
 interface Props {
     client?: User,
@@ -55,6 +58,7 @@ export default function MandantenEditor({ client, header, onSave }: Props) {
     const [email, setEmail] = useState('');
     const [familienstand, setFamilienstand] = useState('single');
     const [geburtsdatum, setGeburtsdatum] = useState<Date | null>(null);
+    const [geburtsdatumUngueltig, setGeburtsdatumUngueltig] = useState(false);
     const [hausnummer, setHausnummer] = useState('');
     const [iban, setIban] = useState('');
     const [kinder, setKinder] = useState(0);
@@ -103,6 +107,15 @@ export default function MandantenEditor({ client, header, onSave }: Props) {
 
     // ACTIONS
     const createClient = async () => {
+    // Pflichtfelder & Formate prüfen (Name, E-Mail, Steuer-ID, IBAN, Geburtsdatum)
+    const pruefung = [
+      ...mandantFehler({ vorname, nachname, email, steuer_id: steuerId, iban, kinder, geburtsdatum: toDateString(geburtsdatum) }, { neu: !(saved || client?.id) }),
+      ...(geburtsdatumUngueltig ? ['Das Geburtsdatum ist ungültig.'] : []),
+    ];
+    if (pruefung.length) {
+      toast.current?.show({ severity: 'error', summary: 'Bitte Angaben prüfen', detail: pruefung.join(' '), life: 8000 });
+      return;
+    }
         setSaving(true);
         const payload = {
             bearbeiter: selectedAgent ? selectedAgent.id : userProfile?.id,
@@ -112,7 +125,7 @@ export default function MandantenEditor({ client, header, onSave }: Props) {
             familienstand,
             geburtsdatum: toDateString(geburtsdatum),
             hausnummer,
-            iban,
+            iban: ibanNormalisieren(iban) || null,
             kinder,
             nachname,
             notizen,
@@ -210,7 +223,7 @@ export default function MandantenEditor({ client, header, onSave }: Props) {
                 <Grid columns={2} gap={16}>
                     <TextInputLabel label="Vorname" onChange={setVorname} value={vorname} />
                     <TextInputLabel label="Nachname" onChange={setNachname} value={nachname} />
-                    <DatePicker label="Geburtsdatum" onChange={setGeburtsdatum} value={geburtsdatum} />
+                    <DatePicker label="Geburtsdatum" onChange={setGeburtsdatum} onUngueltig={setGeburtsdatumUngueltig} pruefen={(d) => geburtsdatumFehler(d)} value={geburtsdatum} />
                     {admin && <UserSelectLabel label="Agenturist" onChange={setSelectedAgent} options={agencies} value={selectedAgent} />}
                     {!client && <TextInputLabel label="Kundennummer (optional)" onChange={setKundennummer} value={kundennummer} />}
                 </Grid>
@@ -237,7 +250,7 @@ export default function MandantenEditor({ client, header, onSave }: Props) {
                     <TextInputLabel label="Beruf" onChange={setBeruf} value={beruf} />
                     <SelectLabel label="Familienstand" onChange={setFamilienstand} optionLabel="label" optionValue="value" options={family_options} value={familienstand} />
                     <NumberInputLabel label="Anzahl Kinder" onNumberChange={setKinder} numberValue={kinder} />
-                    <TextInputLabel label="IBAN" onChange={setIban} value={iban} />
+                    <IbanInputLabel onChange={setIban} value={iban} />
                     <TextInputLabel label="Steuer-ID" onChange={setSteuerId} value={steuerId} />
                 </Grid>
             </DashboardContainer>

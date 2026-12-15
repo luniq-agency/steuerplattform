@@ -4,7 +4,7 @@ import DividerBlock from '../../components/DividerBlock';
 import Column from '../../components/layout/Column';
 import Row from '../../components/layout/Row';
 import InviteForm from '../../components/auth/InviteForm';
-import { userLookup } from '@/app/actions/users';
+import { einladungPruefen } from '@/app/utils/auth/profil';
 
 export const metadata: Metadata = {
     title: 'Konto erstellen | ADVACT',
@@ -15,12 +15,10 @@ export default async function KontoErstellen({ params, searchParams }: { params:
     const { id } = await params;
     const { code } = await searchParams;
     const bg = 'url(/bilder/hero.jpg)';
-    const data = await userLookup(Number(id));
+    // Mit Service-Role prüfen: Eingeladene sind noch nicht angemeldet, RLS würde nichts zeigen
+    const data = await einladungPruefen(Number(id), code);
 
-
-    if (!data) return;
-
-    if (data.einladung_token != code) return (
+    if (!data) return (
         <main className="auth-page">
             <Row height="100%">
                 <Column alignItems="center" gap={0} justifyContent="center">
@@ -28,7 +26,7 @@ export default async function KontoErstellen({ params, searchParams }: { params:
                     <DividerBlock height={1} />
                     <h1>Link ungültig</h1>
                     <DividerBlock height={0.5} />
-                    <span>Der Link ist leider nicht gültig. Kontaktiere bitte einen Administrator.</span>
+                    <span>Der Link ist ungültig oder wurde bereits verwendet. Falls du dein Konto schon aktiviert hast, melde dich einfach an.</span>
                 </Column>
                 <div className="mobile-hidden" style={{ backgroundImage: bg, backgroundSize: 'cover', width: '100%' }} />
             </Row>
@@ -43,7 +41,7 @@ export default async function KontoErstellen({ params, searchParams }: { params:
                         <Column alignItems="center" gap={0} justifyContent="center">
                             <Image alt="ADVACT Logo" height={30} src="/advact-logo-black.png" width={80} />
                             <DividerBlock height={1} />
-                            <InviteForm email={data.email} />
+                            <InviteForm email={data.email} id={data.id} token={code ?? ''} vorname={data.vorname} />
                         </Column>
                     </div>
                 </Column>

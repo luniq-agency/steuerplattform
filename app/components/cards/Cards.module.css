@@ -98,3 +98,24 @@
   letter-spacing: -0.04em;
   line-height: 1.1em;
 }
+
+/* Mobil: Kennzahl-Karten nicht über den Rand laufen lassen */
+@media only screen and (max-width: 768px) {
+  .card {
+    max-width: 100%;
+    min-width: 0;
+    padding: 1rem;
+  }
+
+  .value {
+    font-size: 1.6rem;
+    overflow-wrap: anywhere;
+  }
+
+  .trend,
+  .trendLabel,
+  .disclaimer {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+}

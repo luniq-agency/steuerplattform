@@ -2,7 +2,7 @@ import Vorgänge from './Vorgänge';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Aufgaben | ADVACT',
+  title: 'Vorgänge | ADVACT',
   description: '',
 };
 
