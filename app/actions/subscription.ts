@@ -1,14 +1,13 @@
 'use server';
 
 import { createClient } from '@/app/utils/supabase/server';
-import Stripe from 'stripe';
 import { Invoice, SubscriptionItem } from '../types/Database';
+import { stripe } from '@/app/utils/stripe/helpers'; // erst beim Aufruf erzeugt (Build ohne Umgebungsvariablen)
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 export async function createStripeCustomer(id: string, email: string, name: string) {
   const supabase = await createClient();
-  const customer = await stripe.customers.create({ email, name });
+  const customer = await stripe().customers.create({ email, name });
 
   // Customer ID in Supabase speichern
   await supabase.from('user').update({ stripe_customer_id: customer.id }).eq('id', id);
@@ -25,7 +24,7 @@ export async function createSubscription(
   const isDev = process.env.NODE_ENV === 'development';
   const item = isDev ? 'price_1UAp14EU3GZOBU2i2a18fHuZ' : stripePriceId;
 
-  const subscription = await stripe.subscriptions.create({
+  const subscription = await stripe().subscriptions.create({
     customer: customerId,
     items: [{ price: item }],
     billing_cycle_anchor: startDate,

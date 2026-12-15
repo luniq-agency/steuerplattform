@@ -5,10 +5,10 @@
 import Stripe from 'stripe';
 import { headers } from 'next/headers';
 import { invoiceUpdate } from '@/app/actions/invoice';
+import { stripe } from '@/app/utils/stripe/helpers';
 import { rechnungAusStripe } from '@/app/utils/stripe/rechnungStatus';
 import { rechnungAusStripeImportieren } from '@/app/utils/stripe/rechnungImport';
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 const RECHNUNGS_EREIGNISSE = new Set([
   'invoice.sent',
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
 
   let event: Stripe.Event;
   try {
-    event = stripe.webhooks.constructEvent(body, signature, process.env.STRIPE_WEBHOOK_SECRET!);
+    event = stripe().webhooks.constructEvent(body, signature, process.env.STRIPE_WEBHOOK_SECRET!);
   } catch (err) {
     console.error('Stripe-Webhook: Signatur ungültig', err);
     return new Response('Webhook signature verification failed', { status: 400 });

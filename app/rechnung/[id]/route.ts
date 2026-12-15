@@ -1,9 +1,8 @@
 // app/rechnung/bezahlen/[id]/route.ts
 import { NextRequest, NextResponse } from 'next/server';
-import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
+import { stripe } from '@/app/utils/stripe/helpers'; // erst beim Aufruf erzeugt (Build ohne Umgebungsvariablen)
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -23,14 +22,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   // Noch offene Session wiederverwenden, sonst neue erstellen
   if (invoice.stripe_session_id) {
     try {
-      const existing = await stripe.checkout.sessions.retrieve(invoice.stripe_session_id);
+      const existing = await stripe().checkout.sessions.retrieve(invoice.stripe_session_id);
       if (existing.status === 'open' && existing.url) {
         return NextResponse.redirect(existing.url);
       }
     } catch {}
   }
 
-  const session = await stripe.checkout.sessions.create({
+  const session = await stripe().checkout.sessions.create({
     mode: 'payment',
     customer: invoice.stripe_customer_id ?? undefined,
     payment_method_types: ['card', 'sepa_debit'],

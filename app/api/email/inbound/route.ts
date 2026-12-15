@@ -2,7 +2,13 @@ import { createClient } from '@supabase/supabase-js';
 import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Erst beim Aufruf erzeugen – sonst scheitert der Build ohne RESEND_API_KEY (z. B. Preview)
+let resendClient: Resend | null = null;
+const resend = {
+  get emails() {
+    return (resendClient ??= new Resend(process.env.RESEND_API_KEY)).emails;
+  },
+};
 
 export async function POST(request: NextRequest) {
   const event = await request.json();

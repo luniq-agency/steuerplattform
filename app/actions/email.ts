@@ -7,7 +7,13 @@ import { Email, Invoice, InvoiceItem, User } from '../types/Database';
 import { generateInvoicePDF } from './pdf';
 import { Rechnungsposten } from '../types/rechnung/Rechnungen';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Erst beim Aufruf erzeugen – sonst scheitert der Build ohne RESEND_API_KEY (z. B. Preview)
+let resendClient: Resend | null = null;
+const resend = {
+  get emails() {
+    return (resendClient ??= new Resend(process.env.RESEND_API_KEY)).emails;
+  },
+};
 
 export async function fetchEmails(): Promise<Email[]> {
   const supabase = await createClient();
