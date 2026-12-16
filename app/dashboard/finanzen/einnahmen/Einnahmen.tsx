@@ -89,6 +89,12 @@ export default function Einnahmen() {
     [rechnungen, monat]
   );
 
+  const refresh = async () => {
+    if (!team) return;
+    const res = await fetchRechnungenByTeam(team.id);
+    setRechnungen(res);
+  }
+
   if (loading || !userProfile) return (
     <div className="content-wrapper" style={{ height: '100%', padding: 16 }}>
       <Row alignItems="center" justifyContent="space-between">
@@ -138,7 +144,7 @@ export default function Einnahmen() {
         />
       </Row>
       <DividerBlock height={1} />
-      <RechnungTable rechnungen={rechnungenImMonat} role="client" />
+      <RechnungTable onDelete={refresh} onSuccess={refresh} rechnungen={rechnungenImMonat} role="client" />
     </div>
   );
 }
