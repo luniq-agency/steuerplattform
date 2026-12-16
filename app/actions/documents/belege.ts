@@ -1,6 +1,6 @@
 'use server';
 
-import { TempPosten } from '@/app/types/rechnung/Rechnungen';
+import { TempPosten } from '@/app/types/rechnung/Einnahmen';
 import { Beleg, BelegPosten } from '@/app/utils/belege/types';
 import { createClient } from '@/app/utils/supabase/server';
 

@@ -16,7 +16,7 @@ function ergebnis(quelle: BelegErgebnis['quelle'], felder: BelegFelder, rohtext?
     felder: ergaenzt,
     pruefen,
     hinweise,
-    // E-Rechnungen sind strukturiert: volle Konfidenz, solange die Prüfungen bestehen
+    // E-Einnahmen sind strukturiert: volle Konfidenz, solange die Prüfungen bestehen
     konfidenz: quelle === 'xrechnung' || quelle === 'zugferd' ? (pruefen.length ? 0.8 : 1) : konfidenz,
     rohtext,
   };

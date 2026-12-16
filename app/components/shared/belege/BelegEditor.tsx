@@ -36,7 +36,7 @@ import { InvoiceShowcase } from "../../invoices/InvoiceShowcase";
 import { PDFViewer } from "@react-pdf/renderer";
 import { Beleg, BelegPosten } from "@/app/utils/belege/types";
 import { createBeleg, fetchBelegPosten } from "@/app/actions/documents/belege";
-import { Rechnungsposten, TempPosten } from "@/app/types/rechnung/Rechnungen";
+import { Rechnungsposten, TempPosten } from "@/app/types/rechnung/Einnahmen";
 
 const rechnungTypes = [
     {

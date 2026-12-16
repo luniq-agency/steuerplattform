@@ -5,7 +5,7 @@ import { Resend } from 'resend';
 import { TemplateInvite } from '../components/emails/TemplateInvite';
 import { Email, Invoice, InvoiceItem, User } from '../types/Database';
 import { generateInvoicePDF } from './pdf';
-import { Rechnungsposten } from '../types/rechnung/Rechnungen';
+import { Rechnungsposten } from '../types/rechnung/Einnahmen';
 
 // Erst beim Aufruf erzeugen – sonst scheitert der Build ohne RESEND_API_KEY (z. B. Preview)
 let resendClient: Resend | null = null;

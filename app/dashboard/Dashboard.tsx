@@ -21,7 +21,7 @@ import { Vorgang } from '../types/vorgang';
 import { fetchVorgaengeByClient } from '../actions/vorgang/vorgang';
 import { useRouter } from 'next/navigation';
 import { fetchRechnungenByTeam } from '../actions/documents/rechnungen';
-import { Rechnung } from '../types/rechnung/Rechnungen';
+import { Rechnung } from '../types/rechnung/Einnahmen';
 import { istAngestellt } from '@/app/utils/roles';
 import LineChart from '../components/charts/LineChart';
 

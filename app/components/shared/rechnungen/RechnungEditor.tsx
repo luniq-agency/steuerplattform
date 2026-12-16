@@ -19,7 +19,7 @@ import { LAENDER_SORTIERT } from "@/app/constants/countries";
 import { useAuth } from "@/app/context/AuthContext";
 import { Kunde } from "@/app/types/clients";
 import { User } from "@/app/types/Database";
-import { Rechnung, Rechnungsposten, TempPosten } from "@/app/types/rechnung/Rechnungen";
+import { Rechnung, Rechnungsposten, TempPosten } from "@/app/types/rechnung/Einnahmen";
 import { formatCurrency, parseDate, toDateString } from "@/app/utils/formats";
 import { Plus, Trash } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -489,7 +489,7 @@ export default function RechnungEditor({ admin = false, header = 'Neue Rechnung 
             </OverlayPanel>
             <OverlayPanel ref={actions}>
                 <Column gap={8} padding={8}>
-                    {/* Versand per E-Mail nur bei Admin-Rechnungen (über Stripe) */}
+                    {/* Versand per E-Mail nur bei Admin-Einnahmen (über Stripe) */}
                     {adminMode && <CheckBox checked={send} label="Per E-Mail versenden" onCheck={setSend} />}
                     <Button disabled={saving} label={rechnung ? 'Speichern' : 'Erstellen'} onClick={adminMode ? adminCreateInvoiceHandler : createInvoice} mode="primary" size="small" width="100%" />
                 </Column>

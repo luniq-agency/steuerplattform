@@ -8,7 +8,7 @@ import { rechnungAusStripeImportieren } from '@/app/utils/stripe/rechnungImport'
 
 /**
  * Einmaliger/manueller Abgleich mit Stripe (nur Admin).
- * - Import: Stripe-Rechnungen (keine Entwürfe), die in der App fehlen, werden angelegt
+ * - Import: Stripe-Einnahmen (keine Entwürfe), die in der App fehlen, werden angelegt
  * - Zahlungsstatus: jede noch nicht abgeschlossene Rechnung bei Stripe abfragen
  * - Versandstatus: invoice.sent-Ereignisse der letzten 30 Tage (länger hält Stripe Ereignisse nicht vor)
  */
@@ -30,7 +30,7 @@ export async function rechnungenMitStripeAbgleichen(): Promise<{
   const ohneMandant: { nummer: string; email: string | null; kunde: string | null }[] = [];
 
   try {
-    // 0. Import: alle Stripe-Rechnungen durchgehen, fehlende anlegen
+    // 0. Import: alle Stripe-Einnahmen durchgehen, fehlende anlegen
     for await (const inv of stripe().invoices.list({ limit: 100 })) {
       if (inv.status === 'draft') continue;
       const res = await rechnungAusStripeImportieren(inv);
@@ -46,7 +46,7 @@ export async function rechnungenMitStripeAbgleichen(): Promise<{
       if ((await rechnungAusStripe(voll, { gesendet: true, zeitpunkt: ev.created })) === 'aktualisiert') versendet++;
     }
 
-    // 2. Zahlung: alle lokalen Stripe-Rechnungen, die noch nicht abgeschlossen sind
+    // 2. Zahlung: alle lokalen Stripe-Einnahmen, die noch nicht abgeschlossen sind
     const { data: offen, error } = await supabaseAdmin
       .from('rechnung')
       .select('stripe_invoice_id')

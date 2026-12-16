@@ -1,7 +1,7 @@
 'use server';
 
 import { createClient } from '@/app/utils/supabase/server';
-import type { TempPosten } from '@/app/types/rechnung/Rechnungen';
+import type { TempPosten } from '@/app/types/rechnung/Einnahmen';
 
 export type InvoiceInput = {
   betrag_gesamt: number;

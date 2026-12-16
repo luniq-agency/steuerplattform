@@ -102,7 +102,7 @@ export default function Unternehmen() {
             toast.current?.show({ severity: 'error', summary: 'Nicht gespeichert', detail: res.error, life: 6000 });
             return;
         }
-        await refreshProfile(); // Team im AuthContext aktualisieren (z. B. für Rechnungen)
+        await refreshProfile(); // Team im AuthContext aktualisieren (z. B. für Einnahmen)
         toast.current?.show({ severity: 'success', summary: 'Unternehmensdaten gespeichert', life: 3000 });
     };
 
@@ -144,7 +144,7 @@ export default function Unternehmen() {
 
             <DashboardContainer>
                 <h2>Steuern & Bankverbindung</h2>
-                <span className="text-meta">Erscheint auf euren Rechnungen.</span>
+                <span className="text-meta">Erscheint auf euren Einnahmen.</span>
                 <DividerBlock height={1} />
                 <Grid columns={2} gap={16}>
                     <TextInputLabel label="USt-IdNr." onChange={setUst} value={ust} />

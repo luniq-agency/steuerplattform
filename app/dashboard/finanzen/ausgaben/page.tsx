@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import Belege from './Belege';
+import Ausgaben from './Ausgaben';
 
 export const metadata: Metadata = {
     title: 'Ausgaben | ADVACT',
@@ -8,6 +8,6 @@ export const metadata: Metadata = {
 
 export default function DashboardDocumentsPage() {
     return (
-        <Belege />
+        <Ausgaben />
     );
 }

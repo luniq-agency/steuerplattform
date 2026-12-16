@@ -4,7 +4,7 @@
 import { PDFViewer } from '@react-pdf/renderer';
 import { InvoiceShowcase } from './InvoiceShowcase';
 import type { Invoice, InvoiceItem, User } from '@/app/types/Database';
-import { Rechnung, Rechnungsposten } from '@/app/types/rechnung/Rechnungen';
+import { Rechnung, Rechnungsposten } from '@/app/types/rechnung/Einnahmen';
 
 interface Props {
   gross: number;

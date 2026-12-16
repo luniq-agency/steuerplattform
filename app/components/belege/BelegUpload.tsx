@@ -80,12 +80,12 @@ export default function BelegUpload({ onErkannt }: Props) {
         hidden
         onChange={(e) => hochladen(e.target.files)}
       />
-      <p style={{ marginTop: 0 }}>Belege hierher ziehen oder auswählen</p>
+      <p style={{ marginTop: 0 }}>Ausgaben hierher ziehen oder auswählen</p>
       <p className="text-meta">PDF, E-Rechnung (XRechnung/ZUGFeRD) oder Foto, max. {MAX_MB} MB</p>
       <Button
         disabled={!!status}
         icon={Upload}
-        label={status ?? 'Belege auswählen'}
+        label={status ?? 'Ausgaben auswählen'}
         mode="secondary"
         onClick={() => inputRef.current?.click()}
         size="small"

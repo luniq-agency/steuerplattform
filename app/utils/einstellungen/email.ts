@@ -26,7 +26,7 @@ export const EMAIL_KATEGORIEN: {
   },
   {
     key: 'rechnungen',
-    label: 'Rechnungen',
+    label: 'Einnahmen',
     beschreibung: 'Wenn eine neue Rechnung für dich bereitsteht.',
     rollen: ['client'],
   },

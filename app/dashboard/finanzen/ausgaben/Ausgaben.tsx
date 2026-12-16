@@ -13,7 +13,7 @@ import { Column } from 'primereact/column';
 import MonthSwitcher from '@/app/components/inputs/month/MonthSwitcher';
 import { kontoLabel } from '@/app/constants/konten';
 import { formatCurrency, formatDate } from '@/app/utils/formats';
-import { Rechnung } from '@/app/types/rechnung/Rechnungen';
+import { Rechnung } from '@/app/types/rechnung/Einnahmen';
 import StatCard from '@/app/components/cards/StatCard';
 import { createClient } from '@/app/utils/supabase/client';
 import { invoice_status } from '@/app/constants/Constants';
@@ -36,7 +36,7 @@ type Statistik = {
 const monatKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
-export default function Belege() {
+export default function Ausgaben() {
   const { team, userProfile } = useAuth();
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
@@ -128,7 +128,7 @@ export default function Belege() {
   if (loading || !userProfile) return (
     <div className="content-wrapper" style={{ height: '100%', padding: 16 }}>
       <Row alignItems="center" justifyContent="space-between">
-        <h1>Belege</h1>
+        <h1>Ausgaben</h1>
         <Row alignItems="center" gap={8} width="fit-content">
           <SkeletonGrid columns="1fr" count={1} gap={16} height="36px" width="185px" />
           <Button disabled icon={Plus} label="Neue Ausgabe" mode="secondary" size="small" />
@@ -142,7 +142,7 @@ export default function Belege() {
   return (
     <div className="content-wrapper" style={{ height: '100%', padding: 16 }}>
       <Row alignItems="center" justifyContent="space-between">
-        <h1>Belege</h1>
+        <h1>Ausgaben</h1>
         <Row alignItems="center" gap={8} width="fit-content">
           <MonthSwitcher onChange={setMonat} value={monat} />
           <AusgabenCreator onCreated={() => setNeuLaden((n) => n + 1)} />

@@ -8,7 +8,7 @@ import Link from 'next/link';
 import Button from '@/app/components/buttons/Button';
 import { CircleCheck, Clock, Euro, Plus } from 'lucide-react';
 import Row from '@/app/components/layout/Row';
-import { Rechnung } from '@/app/types/rechnung/Rechnungen';
+import { Rechnung } from '@/app/types/rechnung/Einnahmen';
 import { fetchRechnungenByTeam } from '@/app/actions/documents/rechnungen';
 import StatCard from '@/app/components/cards/StatCard';
 import { createClient } from '@/app/utils/supabase/client';
@@ -46,7 +46,7 @@ export default function Einnahmen() {
   const [rechnungen, setRechnungen] = useState<Rechnung[]>([]);
   const [stats, setStats] = useState<Statistik | null>(null);
 
-  // INIT: Rechnungen laden
+  // INIT: Einnahmen laden
   useEffect(() => {
     if (!team) return;
     const fetchData = async () => {
@@ -98,7 +98,7 @@ export default function Einnahmen() {
   if (loading || !userProfile) return (
     <div className="content-wrapper" style={{ height: '100%', padding: 16 }}>
       <Row alignItems="center" justifyContent="space-between">
-        <h1>Rechnungen</h1>
+        <h1>Einnahmen</h1>
         <Row alignItems="center" gap={8} width="fit-content">
           <SkeletonGrid columns="1fr" count={1} gap={16} height="36px" width="185px" />
           <Link href="/dashboard/rechnungen/neu">
@@ -114,7 +114,7 @@ export default function Einnahmen() {
   return (
     <div className="content-wrapper" style={{ height: '100%', padding: 16 }}>
       <Row alignItems="center" justifyContent="space-between">
-        <h1>Rechnungen</h1>
+        <h1>Einnahmen</h1>
         <Row alignItems="center" gap={8} width="fit-content">
           <MonthSwitcher onChange={setMonat} value={monat} />
           <Link href="/dashboard/finanzen/einnahmen/neu">

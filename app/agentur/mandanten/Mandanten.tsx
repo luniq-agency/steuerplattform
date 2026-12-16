@@ -60,7 +60,7 @@ export default function Mandanten() {
 
     const angezeigt = zeitraum === 'woche' ? neuWoche : zeitraum === 'monat' ? neuMonat : kunden;
 
-    // INIT: Rechnungen laden
+    // INIT: Einnahmen laden
     useEffect(() => {
         if (!userProfile) return;
         const fetchData = async () => {

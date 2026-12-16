@@ -9,7 +9,7 @@ import DashboardContainer from '@/app/components/layout/DashboardContainer';
 import LineChart from '@/app/components/charts/LineChart';
 import { fetchRechnungenByTeam } from '@/app/actions/documents/rechnungen';
 import { fetchBelegeByTeam } from '@/app/actions/documents/belege';
-import { Rechnung } from '@/app/types/rechnung/Rechnungen';
+import { Rechnung } from '@/app/types/rechnung/Einnahmen';
 import { Beleg } from '@/app/utils/belege/types';
 import { formatCurrency } from '@/app/utils/formats';
 import Row from '@/app/components/layout/Row';

@@ -1,9 +1,9 @@
-import { Rechnung } from '@/app/types/rechnung/Rechnungen';
+import { Rechnung } from '@/app/types/rechnung/Einnahmen';
 
 export type RechnungsKennzahlen = {
   jahr: number;
-  anzahlJahr: number; // Rechnungen im Jahr (ohne Entwürfe/storniert)
-  anzahlMonat: number; // Rechnungen im laufenden Monat
+  anzahlJahr: number; // Einnahmen im Jahr (ohne Entwürfe/storniert)
+  anzahlMonat: number; // Einnahmen im laufenden Monat
   umsatzJahr: number; // Brutto, Gutschriften abgezogen
   umsatzVorjahr: number; // gleicher Zeitraum im Vorjahr (bis heute)
   veraenderungProzent: number | null; // ggü. Vorjahr, null wenn Vorjahr 0
@@ -120,7 +120,7 @@ type DataPoint = { x: string; y: number };
 type Series = { name: string; data: DataPoint[] };
 
 const BEZAHLT = ['bezahlt', 'paid'];
-// Als offen zählen nur offene, gesendete und überfällige Rechnungen
+// Als offen zählen nur offene, gesendete und überfällige Einnahmen
 const OFFEN = ['open', 'offen', 'sent', 'gesendet', 'overdue', 'ueberfaellig'];
 const IGNORIEREN = ['draft', 'entwurf', 'storniert', 'void'];
 

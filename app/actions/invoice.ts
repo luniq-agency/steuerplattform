@@ -2,7 +2,7 @@
 
 import { createClient } from '@/app/utils/supabase/server';
 import { Invoice } from '../types/Database';
-import { Rechnung } from '../types/rechnung/Rechnungen';
+import { Rechnung } from '../types/rechnung/Einnahmen';
 
 export async function invoiceCreate(data: Partial<Invoice>) {
   const supabase = await createClient();

@@ -39,7 +39,7 @@ export async function GET(req: Request) {
     .limit(100);
 
   if (error) {
-    console.error('Überfällige Rechnungen konnten nicht geladen werden:', error);
+    console.error('Überfällige Einnahmen konnten nicht geladen werden:', error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 

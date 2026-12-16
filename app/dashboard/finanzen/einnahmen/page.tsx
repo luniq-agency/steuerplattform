@@ -3,7 +3,7 @@ import { Metadata } from 'next';
 import Einnahmen from './Einnahmen';
 
 export const metadata: Metadata = {
-    title: 'Rechnungen | ADVACT',
+    title: 'Einnahmen | ADVACT',
     description: '',
 };
 

@@ -1,4 +1,4 @@
-import { Rechnung } from "@/app/types/rechnung/Rechnungen";
+import { Rechnung } from "@/app/types/rechnung/Einnahmen";
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { formatCurrency, formatDate } from "@/app/utils/formats";

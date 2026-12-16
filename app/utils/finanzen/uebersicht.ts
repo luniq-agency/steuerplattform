@@ -1,5 +1,5 @@
 // Einnahmen, Ausgaben und Gewinn vor Steuern (Einnahmen − Ausgaben) für einen Monat oder ein Jahr
-import { Rechnung } from '@/app/types/rechnung/Rechnungen';
+import { Rechnung } from '@/app/types/rechnung/Einnahmen';
 import { Beleg } from '@/app/utils/belege/types';
 
 export type Ansicht = 'monat' | 'jahr';
@@ -14,7 +14,7 @@ export type FinanzKennzahlen = {
 
 type Series = { name: string; data: { x: string; y: number }[] };
 
-// Entwürfe und stornierte Rechnungen zählen nicht
+// Entwürfe und stornierte Einnahmen zählen nicht
 const IGNORIEREN = ['draft', 'entwurf', 'storniert', 'void'];
 
 const runden = (n: number) => Math.round(n * 100) / 100;

@@ -1,4 +1,4 @@
-// Gemeinsame Stripe-Hilfsfunktionen für Rechnungen und Abos.
+// Gemeinsame Stripe-Hilfsfunktionen für Einnahmen und Abos.
 // Bewusst KEINE 'use server'-Datei: Exporte hier sind keine öffentlich aufrufbaren Server Actions.
 import 'server-only';
 import Stripe from 'stripe';

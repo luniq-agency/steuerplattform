@@ -30,7 +30,7 @@ import Tag from '@/app/components/ui/Tag';
 import { invoice_status } from '@/app/constants/Constants';
 import type { Abonnement, AboIntervall } from '@/app/types/abos';
 import type { Subscription, User } from '@/app/types/Database';
-import type { TempPosten } from '@/app/types/rechnung/Rechnungen';
+import type { TempPosten } from '@/app/types/rechnung/Einnahmen';
 import { formatCurrency, formatDate } from '@/app/utils/formats';
 
 const INTERVALL_OPTIONEN: { label: string; value: AboIntervall }[] = [
@@ -195,7 +195,7 @@ export default function SubscriptionEditor({ abo, header = 'Neues Abonnement' }:
   const kuendigen = async (sofort: boolean) => {
     if (!abo) return;
     const frage = sofort
-      ? `Abo „${abo.bezeichnung}“ sofort beenden? Es werden keine weiteren Rechnungen erstellt.`
+      ? `Abo „${abo.bezeichnung}“ sofort beenden? Es werden keine weiteren Einnahmen erstellt.`
       : `Abo „${abo.bezeichnung}“ zum Ende der laufenden Periode kündigen?`;
     if (!window.confirm(frage)) return;
 
@@ -358,9 +358,9 @@ export default function SubscriptionEditor({ abo, header = 'Neues Abonnement' }:
         <>
           <DividerBlock height={1} />
           <DashboardContainer>
-            <h2>Rechnungen aus diesem Abo</h2>
+            <h2>Einnahmen aus diesem Abo</h2>
             <DividerBlock height={1} />
-            <DataTable emptyMessage="Noch keine Rechnungen." value={rechnungen}>
+            <DataTable emptyMessage="Noch keine Einnahmen." value={rechnungen}>
               <TableColumn field="rechnungsnummer" header="#" />
               <TableColumn body={(r: AboRechnung) => (r.rechnungsdatum ? formatDate(r.rechnungsdatum) : '–')} header="Datum" />
               <TableColumn body={(r: AboRechnung) => formatCurrency(r.betrag_gesamt)} header="Betrag" />

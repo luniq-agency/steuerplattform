@@ -2,7 +2,7 @@
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 import { Invoice, InvoiceItem, User } from '@/app/types/Database';
 import { formatCurrency, formatDate } from '@/app/utils/formats';
-import { Rechnungsposten } from '@/app/types/rechnung/Rechnungen';
+import { Rechnungsposten } from '@/app/types/rechnung/Einnahmen';
 
 const styles = StyleSheet.create({
   page: { padding: 40, fontSize: 11, fontFamily: 'Helvetica' },

@@ -12,7 +12,7 @@ import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Calendar } from 'primereact/calendar';
 import { formatCurrency, formatDate } from '@/app/utils/formats';
-import { Rechnung } from '@/app/types/rechnung/Rechnungen';
+import { Rechnung } from '@/app/types/rechnung/Einnahmen';
 import { fetchRechnungenByTeam } from '@/app/actions/documents/rechnungen';
 import StatCard from '@/app/components/cards/StatCard';
 import { createClient } from '@/app/utils/supabase/client';
@@ -38,7 +38,7 @@ export default function Kunden() {
   // DATA
   const [kunden, setKunden] = useState<Kunde[]>([]);
 
-  // INIT: Rechnungen laden
+  // INIT: Einnahmen laden
   useEffect(() => {
     if (!team) return;
     const fetchData = async () => {

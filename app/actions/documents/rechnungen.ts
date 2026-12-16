@@ -1,6 +1,6 @@
 'use server';
 
-import { Rechnung, Rechnungsposten } from '@/app/types/rechnung/Rechnungen';
+import { Rechnung, Rechnungsposten } from '@/app/types/rechnung/Einnahmen';
 import { createClient } from '@/app/utils/supabase/server';
 
 // FETCH

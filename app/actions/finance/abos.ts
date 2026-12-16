@@ -11,7 +11,7 @@ import {
   type Adresse,
 } from '@/app/utils/stripe/helpers';
 import type { Abonnement, AboIntervall } from '@/app/types/abos';
-import type { TempPosten } from '@/app/types/rechnung/Rechnungen';
+import type { TempPosten } from '@/app/types/rechnung/Einnahmen';
 
 export type AboInput = {
   mandantId: number;
@@ -374,7 +374,7 @@ export async function fetchAboById(id: number): Promise<Abonnement | null> {
   return (data as Abonnement) ?? null;
 }
 
-/** Rechnungen eines Abos (werden per Webhook angelegt). */
+/** Einnahmen eines Abos (werden per Webhook angelegt). */
 export async function fetchAboRechnungen(aboId: number): Promise<AboRechnung[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -384,7 +384,7 @@ export async function fetchAboRechnungen(aboId: number): Promise<AboRechnung[]> 
     .order('rechnungsdatum', { ascending: false });
 
   if (error) {
-    console.error('Abo-Rechnungen konnten nicht geladen werden:', error);
+    console.error('Abo-Einnahmen konnten nicht geladen werden:', error);
     return [];
   }
   return (data ?? []) as AboRechnung[];

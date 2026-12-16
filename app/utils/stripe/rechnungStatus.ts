@@ -1,4 +1,4 @@
-// Zahlungs- und Versandstatus von Stripe-Rechnungen in public.rechnung übernehmen.
+// Zahlungs- und Versandstatus von Stripe-Einnahmen in public.rechnung übernehmen.
 // Nur serverseitig (Webhook, Abgleich). Schreibt mit dem Service-Role-Key.
 import 'server-only';
 import type Stripe from 'stripe';

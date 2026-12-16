@@ -1,7 +1,7 @@
 'use client';
 
 import RechnungEditor from "@/app/components/shared/rechnungen/RechnungEditor";
-import { Rechnung } from "@/app/types/rechnung/Rechnungen";
+import { Rechnung } from "@/app/types/rechnung/Einnahmen";
 
 interface Props {
   invoice: Rechnung;

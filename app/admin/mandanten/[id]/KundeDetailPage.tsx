@@ -30,7 +30,7 @@ import { Dialog } from "primereact/dialog";
 import DocumentPreviewer from "@/app/components/documents/DocumentPreviewer";
 import DocumentUploader from "@/app/components/documents/DocumentUploader";
 import RechnungTable from "@/app/components/invoices/RechnungTable";
-import { Rechnung } from "@/app/types/rechnung/Rechnungen";
+import { Rechnung } from "@/app/types/rechnung/Einnahmen";
 import { invoicesLoadUser } from "@/app/actions/invoice";
 import CertificateFile from "@/app/components/documents/CertificateFile";
 import { Zertifikat } from "@/app/types/certificates";
@@ -102,7 +102,7 @@ export default function KundeDetailPage({ bearbeiter, user }: Props) {
       };
       setDocs(wert(docRes, 'Dokumente', []));
       setFolders(wert(folderRes, 'Ordner', []));
-      setRechungen(wert(rechnungRes, 'Rechnungen', []));
+      setRechungen(wert(rechnungRes, 'Einnahmen', []));
       setTickets(wert(ticketRes, 'Vorgänge', []));
       setZertifikate(wert(zertRes, 'Zertifikate', []));
     }
@@ -284,9 +284,9 @@ export default function KundeDetailPage({ bearbeiter, user }: Props) {
             {zertifikate.map((c, i) => <CertificateFile certificate={c} key={i} onDelete={refreshCertificates} />)}
           </Grid>
         </TabPanel>
-        <TabPanel header="Rechnungen">
+        <TabPanel header="Einnahmen">
           <Row alignItems="center" justifyContent="space-between">
-            <h2>Rechnungen</h2>
+            <h2>Einnahmen</h2>
             <Link href={`/admin/rechnungen/neu?user=${user.id}`}>
               <Button label="Neue Rechnung" mode="secondary" size="small" />
             </Link>

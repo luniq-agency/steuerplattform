@@ -4,7 +4,7 @@ import { InputNumber } from 'primereact/inputnumber';
 import { InputText } from 'primereact/inputtext';
 import { formatCurrency } from '@/app/utils/formats';
 import { Button } from 'primereact/button';
-import { Rechnungsposten, TempPosten } from '@/app/types/rechnung/Rechnungen';
+import { Rechnungsposten, TempPosten } from '@/app/types/rechnung/Einnahmen';
 
 interface Props<T extends TempPosten> {
   positions: T[] | Rechnungsposten[];

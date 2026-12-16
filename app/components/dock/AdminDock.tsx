@@ -30,7 +30,7 @@ export default function AdminDock() {
             target: '/admin/agenturen'
         },
         {
-            label: 'Rechnungen',
+            label: 'Einnahmen',
             icon: () => <Receipt strokeWidth={1.5} />,
             command: () => router.push('/admin/rechnungen'),
             target: '/admin/rechnungen'

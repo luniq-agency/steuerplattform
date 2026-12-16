@@ -14,7 +14,7 @@ import { meineTeamRolle } from "@/app/actions/team/unternehmen";
 import { istAngestellt } from '@/app/utils/roles';
 
 // Mobile Kopfzeile für Mandanten. Die untere Leiste zeigt nur Dashboard, Dokumente, Finanzen, Vorgänge –
-// alle übrigen Bereiche (Rechnungen, Kunden, Mein Unternehmen …) sind hier im Menü erreichbar.
+// alle übrigen Bereiche (Einnahmen, Kunden, Mein Unternehmen …) sind hier im Menü erreichbar.
 export default function DashboardTopBar() {
     const { logout, team, userProfile } = useAuth();
 

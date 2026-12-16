@@ -1,7 +1,7 @@
 import { clientsLoadAdmin } from '@/app/actions/clients';
 import { invoicesLoadTeam } from '@/app/actions/invoice';
 import { Metadata } from 'next';
-import Rechnungen from './Rechnungen';
+import Einnahmen from './Einnahmen';
 
 export const metadata: Metadata = {
   title: 'Einnahmen | ADVACT',
@@ -12,5 +12,5 @@ export default async function AdminInvoicesPage() {
   const clients = await clientsLoadAdmin();
   const invoices = await invoicesLoadTeam(7);
 
-  return <Rechnungen clients={clients} invoices={invoices} />;
+  return <Einnahmen clients={clients} invoices={invoices} />;
 }

@@ -78,7 +78,7 @@ export async function usersLoadByRole(role: string): Promise<User[]> {
 }
 
 /**
- * Mandanten für Auswahllisten (Abos, Rechnungen …):
+ * Mandanten für Auswahllisten (Abos, Einnahmen …):
  * nur Rolle 'client' mit Namen, ohne Konten, die zu Mitarbeitern gehören
  * (gleiche E-Mail oder gleicher Login wie ein Admin/Partner/Agentur-Konto, z. B. Test-Profile).
  */

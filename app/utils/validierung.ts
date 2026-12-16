@@ -77,7 +77,7 @@ export function mandantFehler(d: MandantDaten, { neu = false } = {}): string[] {
   return f;
 }
 
-/** Firmenkunde (für Rechnungen) */
+/** Firmenkunde (für Einnahmen) */
 export function kundeFehler(d: { name?: unknown; email?: unknown }, { neu = false } = {}): string[] {
   const f: string[] = [];
   if ((neu || 'name' in d) && leer(d.name)) f.push('Name des Kunden fehlt.');

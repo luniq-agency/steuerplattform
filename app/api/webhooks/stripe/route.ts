@@ -1,4 +1,4 @@
-// Stripe-Webhook: Zahlungs- und Versandstatus der Rechnungen automatisch übernehmen.
+// Stripe-Webhook: Zahlungs- und Versandstatus der Einnahmen automatisch übernehmen.
 // In Stripe unter Entwickler → Webhooks diese Ereignisse für die URL /api/webhooks/stripe aktivieren:
 //   invoice.sent, invoice.paid, invoice.payment_succeeded, invoice.voided,
 //   invoice.marked_uncollectible, invoice.overdue, invoice.finalized, checkout.session.completed
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
       console.log(`Stripe ${event.type} ${inv.id}: ${ergebnis}`);
 
       // In Stripe erstellt (Dashboard, Abo …) und in der App noch unbekannt → anlegen.
-      // Von der App selbst erstellte Rechnungen speichert adminCreateInvoice – nicht doppelt anlegen.
+      // Von der App selbst erstellte Einnahmen speichert adminCreateInvoice – nicht doppelt anlegen.
       if (ergebnis === 'unbekannt') {
         const imp = await rechnungAusStripeImportieren(inv, { vonAppErstellteUeberspringen: true });
         console.log(`Stripe-Import ${inv.id}: ${imp.art}`);

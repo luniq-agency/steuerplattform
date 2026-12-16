@@ -2,7 +2,7 @@
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 import { Invoice, InvoiceItem, User } from '@/app/types/Database';
 import { formatCurrency, formatDate } from '@/app/utils/formats';
-import { Rechnung, Rechnungsposten, TempPosten } from '@/app/types/rechnung/Rechnungen';
+import { Rechnung, Rechnungsposten, TempPosten } from '@/app/types/rechnung/Einnahmen';
 import { Kunde } from '@/app/types/clients';
 import { Team } from '@/app/types/teams';
 import { getLandName, LAENDER_SORTIERT } from '@/app/constants/countries';

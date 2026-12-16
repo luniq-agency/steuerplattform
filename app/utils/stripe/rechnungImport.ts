@@ -1,4 +1,4 @@
-// Stripe-Rechnungen, die es in der App noch nicht gibt, als lokale Rechnung anlegen.
+// Stripe-Einnahmen, die es in der App noch nicht gibt, als lokale Rechnung anlegen.
 // Nur serverseitig (Webhook, Abgleich). Schreibt mit dem Service-Role-Key.
 import 'server-only';
 import type Stripe from 'stripe';
@@ -6,7 +6,7 @@ import { supabaseAdmin } from '@/app/utils/supabase/admin';
 import { stripe } from '@/app/utils/stripe/helpers';
 import { berlinTag, heuteBerlin } from '@/app/utils/formats';
 
-const ADVACT_TEAM = 7; // Team der Admin-Rechnungen (wie in der App)
+const ADVACT_TEAM = 7; // Team der Admin-Einnahmen (wie in der App)
 
 export type ImportErgebnis =
   | { art: 'importiert'; rechnungId: string }
@@ -58,7 +58,7 @@ function statusAus(inv: Stripe.Invoice): string {
 /**
  * Legt eine Stripe-Rechnung in der App an, falls sie dort noch fehlt.
  * Entwürfe werden nicht übernommen. `vonAppErstellteUeberspringen`: im Webhook true, weil
- * adminCreateInvoice diese Rechnungen selbst speichert (sonst entstünden Doppelte).
+ * adminCreateInvoice diese Einnahmen selbst speichert (sonst entstünden Doppelte).
  */
 export async function rechnungAusStripeImportieren(
   inv: Stripe.Invoice,

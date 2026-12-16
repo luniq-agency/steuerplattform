@@ -12,7 +12,7 @@ import {
   stripeKundeSicherstellen,
   type Adresse,
 } from '@/app/utils/stripe/helpers';
-import type { TempPosten } from '../types/rechnung/Rechnungen';
+import type { TempPosten } from '../types/rechnung/Einnahmen';
 import { berlinTag, heuteBerlin } from '@/app/utils/formats';
 
 export type AdminRechnungInput = {

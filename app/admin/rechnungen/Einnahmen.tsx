@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
 import { User } from '@/app/types/Database';
 import DividerBlock from '@/app/components/DividerBlock';
-import { Rechnung } from '@/app/types/rechnung/Rechnungen';
+import { Rechnung } from '@/app/types/rechnung/Einnahmen';
 import Row from '@/app/components/layout/Row';
 import Button from '@/app/components/buttons/Button';
 import { IconButton } from '@/app/components/buttons/IconButton';
@@ -26,7 +26,7 @@ import { invoicesLoadTeam } from '@/app/actions/invoice';
 import { rechnungenMitStripeAbgleichen } from '@/app/actions/stripeAbgleich';
 import FloatingContainer from '@/app/components/layout/FloatingContainer';
 import { saveInvoice, type InvoiceInput } from '@/app/actions/rechnung';
-import type { TempPosten } from '@/app/types/rechnung/Rechnungen';
+import type { TempPosten } from '@/app/types/rechnung/Einnahmen';
 import { toDateString } from '@/app/utils/formats';
 
 const BERUF_OPTIONEN = [{ label: 'Alle Berufsstatus', value: '' }, ...job_categories];
@@ -42,7 +42,7 @@ const monatKey = (d: Date | string) =>
 
 const BEZAHLT = ['bezahlt', 'paid'];
 
-// Team der ADVACT-Admins (Rechnungen werden darüber geladen)
+// Team der ADVACT-Admins (Einnahmen werden darüber geladen)
 const ADVACT_TEAM = 7;
 
 // ---------- Testdaten (nur Entwicklung) ----------
@@ -62,7 +62,7 @@ interface Props {
   invoices?: Rechnung[];
 }
 
-export default function Rechnungen({ clients, invoices = [] }: Props) {
+export default function Einnahmen({ clients, invoices = [] }: Props) {
   const { userProfile } = useAuth();
   const router = useRouter();
 
@@ -309,7 +309,7 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
 
   const [abgleichLaeuft, setAbgleichLaeuft] = useState(false);
 
-  /** Zahlungs- und Versandstatus aller Stripe-Rechnungen übernehmen */
+  /** Zahlungs- und Versandstatus aller Stripe-Einnahmen übernehmen */
   const stripeAbgleichen = async () => {
     setAbgleichLaeuft(true);
     try {
@@ -321,7 +321,7 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
         detail: `${res.importiert} neu importiert, ${res.geprueft} geprüft, ${res.aktualisiert} Zahlungsstatus und ${res.versendet} Versandstatus aktualisiert.`,
         life: 8000,
       });
-      // Stripe-Rechnungen ohne passenden Mandanten: nicht raten, sondern anzeigen
+      // Stripe-Einnahmen ohne passenden Mandanten: nicht raten, sondern anzeigen
       if (res.ohneMandant?.length) {
         toast.current?.show({
           severity: 'warn',
@@ -342,8 +342,8 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
   const invoiceDeleted = async () => {
     toast.current?.show({
       severity: 'success',
-      summary: 'Rechnungen aktualisiert',
-      detail: 'Die Rechnungen wurde erfolgreich gelöscht.',
+      summary: 'Einnahmen aktualisiert',
+      detail: 'Die Einnahmen wurde erfolgreich gelöscht.',
     });
     const invoiceRes = await invoicesLoadTeam(ADVACT_TEAM);
     setRechnungen(invoiceRes);
@@ -352,8 +352,8 @@ export default function Rechnungen({ clients, invoices = [] }: Props) {
   const successInvoices = async () => {
     toast.current?.show({
       severity: 'success',
-      summary: 'Rechnungen aktualisiert',
-      detail: 'Die Rechnungen wurden aktualisiert.',
+      summary: 'Einnahmen aktualisiert',
+      detail: 'Die Einnahmen wurden aktualisiert.',
     });
     const invoiceRes = await invoicesLoadTeam(ADVACT_TEAM);
     setRechnungen(invoiceRes);

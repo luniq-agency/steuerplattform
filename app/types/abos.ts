@@ -1,4 +1,4 @@
-import type { TempPosten } from './rechnung/Rechnungen';
+import type { TempPosten } from './rechnung/Einnahmen';
 
 export type AboIntervall = 'monat' | 'quartal' | 'jahr';
 
