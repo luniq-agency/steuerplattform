@@ -62,8 +62,8 @@ export default function ClientSidebar() {
               <SidebarLabel label="Finanzen" />
               <AdminSidebarButton exact icon={ChartArea} label="Überblick" target="/dashboard/finanzen" />
               <AdminSidebarButton icon={BanknoteArrowUp} label="Einnahmen" target="/dashboard/finanzen/einnahmen" />
-              <AdminSidebarButton hidden={!isDev} icon={BanknoteArrowDown} label="Ausgaben" target="/dashboard/finanzen/ausgaben" />
-              <DividerBlock hidden={!isDev} height={1} />
+              <AdminSidebarButton icon={BanknoteArrowDown} label="Ausgaben" target="/dashboard/finanzen/ausgaben" />
+              <DividerBlock height={1} />
               <SidebarLabel label="Unternehmen" />
               <AdminSidebarButton hidden={!darfUnternehmen} exact icon={BriefcaseBusiness} label="Mein Unternehmen" target="/dashboard/team" />
               <AdminSidebarButton hidden={team?.einzelkonto} icon={Users} label="Mitarbeiter" target="/dashboard/team/mitarbeiter" />
