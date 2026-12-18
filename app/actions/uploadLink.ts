@@ -30,6 +30,18 @@ type Ergebnis<T = object> = ({ error?: undefined } & T) | ({ error: string } & P
 // ---------- Hilfen ----------
 
 /** Gültigen Link zum Token laden (nicht abgelaufen, nicht widerrufen) */
+/**
+ * Zeitstempel aus der DB als UTC lesen. Bei Spalten „timestamp without time zone“ liefert Supabase
+ * den Wert ohne „Z“ – new Date() würde ihn dann als Ortszeit des Servers lesen (lokal z. B. +2 h),
+ * und ein 10-Minuten-Code wäre sofort „abgelaufen“.
+ */
+const zeitpunkt = (v: string | null | undefined) => {
+  if (!v) return null;
+  const mitZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(v) ? v : `${v.replace(' ', 'T')}Z`;
+  const d = new Date(mitZone);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
 async function linkLaden(token: string) {
   if (!/^[A-Za-z0-9_-]{30,64}$/.test(token)) return null;
   const { data } = await supabaseAdmin
@@ -37,7 +49,8 @@ async function linkLaden(token: string) {
     .select('*')
     .eq('token_hash', sha256(token))
     .maybeSingle();
-  if (!data || data.revoked_at || new Date(data.expires_at) < new Date()) return null;
+  const ablauf = zeitpunkt(data?.expires_at);
+  if (!data || data.revoked_at || !ablauf || ablauf < new Date()) return null;
   return data;
 }
 
@@ -232,22 +245,34 @@ export async function uploadCodeBestaetigen(token: string, code: string): Promis
   if (link.code_versuche >= MAX_CODE_VERSUCHE)
     return { error: 'Zu viele Versuche. Bitte fordere einen neuen Link an.' };
 
-  const gueltig =
-    !!link.code_hash &&
-    !!link.code_expires_at &&
-    new Date(link.code_expires_at) > new Date() &&
-    gleich(link.code_hash, sha256(`${link.id}:${code.trim()}`));
-
-  if (!gueltig) {
+  const eingabe = code.replace(/\D/g, ''); // Leerzeichen o. Ä. aus kopierten Codes entfernen
+  if (!link.code_hash || !link.code_expires_at) {
+    return { error: 'Es wurde noch kein Code angefordert. Bitte zuerst „Code anfordern“.' };
+  }
+  const codeAblauf = zeitpunkt(link.code_expires_at);
+  if (!codeAblauf || codeAblauf <= new Date()) {
+    return { error: 'Der Code ist abgelaufen. Bitte fordere einen neuen Code an.' };
+  }
+  if (!gleich(link.code_hash, sha256(`${link.id}:${eingabe}`))) {
     await supabaseAdmin
       .from('upload_link')
-      .update({ code_versuche: link.code_versuche + 1 })
+      .update({ code_versuche: Number(link.code_versuche ?? 0) + 1 })
       .eq('id', link.id);
-    return { error: 'Der Code ist falsch oder abgelaufen.' };
+    const rest = MAX_CODE_VERSUCHE - Number(link.code_versuche ?? 0) - 1;
+    return { error: `Der Code ist falsch.${rest > 0 ? ` Noch ${rest} ${rest === 1 ? 'Versuch' : 'Versuche'}.` : ''}` };
   }
 
-  // Code verbrauchen, Sitzung setzen
-  await supabaseAdmin
+  // Erst die Sitzung erzeugen, dann den Code verbrauchen –
+  // scheitert die Sitzung (z. B. fehlendes UPLOAD_LINK_SECRET), bleibt der Code gültig
+  let sitzung: { wert: string; ablauf: Date };
+  try {
+    sitzung = sitzungErstellen(link.id);
+  } catch (err) {
+    console.error('Upload-Sitzung konnte nicht erstellt werden:', err);
+    return { error: 'Die Bestätigung ist gerade nicht möglich. Bitte versuche es später erneut.' };
+  }
+
+  const { error: verbrauchFehler } = await supabaseAdmin
     .from('upload_link')
     .update({
       code_hash: null,
@@ -256,8 +281,9 @@ export async function uploadCodeBestaetigen(token: string, code: string): Promis
       verifiziert_at: new Date().toISOString(),
     })
     .eq('id', link.id);
+  if (verbrauchFehler) console.error('Code konnte nicht als verbraucht markiert werden:', verbrauchFehler);
 
-  const { wert, ablauf } = sitzungErstellen(link.id);
+  const { wert, ablauf } = sitzung;
   const jar = await cookies();
   jar.set(sitzungsCookieName(link.id), wert, {
     httpOnly: true,

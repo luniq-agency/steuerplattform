@@ -46,21 +46,33 @@ export default function UploadClient({ token, vorname, emailHinweis, nachricht, 
     e.preventDefault();
     setFehler('');
     setLaeuft(true);
-    const res = await uploadCodeAnfordern(token, email);
-    setLaeuft(false);
-    if (res.error) return setFehler(res.error);
-    setHinweis(res.hinweis ?? '');
-    setSchritt('code');
+    try {
+      const res = await uploadCodeAnfordern(token, email);
+      if (res.error) return setFehler(res.error);
+      setHinweis(res.hinweis ?? '');
+      setSchritt('code');
+    } catch (err) {
+      console.error('Code-Anforderung fehlgeschlagen:', err);
+      setFehler('Der Code konnte nicht angefordert werden. Bitte lade die Seite neu und versuche es erneut.');
+    } finally {
+      setLaeuft(false);
+    }
   };
 
   const codeBestaetigen = async (e: React.FormEvent) => {
     e.preventDefault();
     setFehler('');
     setLaeuft(true);
-    const res = await uploadCodeBestaetigen(token, code);
-    setLaeuft(false);
-    if (res.error) return setFehler(res.error);
-    setSchritt('upload');
+    try {
+      const res = await uploadCodeBestaetigen(token, code);
+      if (res.error) return setFehler(res.error);
+      setSchritt('upload');
+    } catch (err) {
+      console.error('Code-Bestätigung fehlgeschlagen:', err);
+      setFehler('Die Bestätigung hat nicht geklappt. Bitte lade die Seite neu und versuche es erneut.');
+    } finally {
+      setLaeuft(false);
+    }
   };
 
   // ---------- Dateien ----------
