@@ -1,7 +1,7 @@
 // Benachrichtigung zusätzlich per E-Mail senden – nur wenn der Empfänger das erlaubt hat.
 import 'server-only';
 import { supabaseAdmin } from '@/app/utils/supabase/admin';
-import { sendHtmlEmail, templateBenachrichtigung } from '@/app/utils/mail';
+import { emailMitVorlage } from '@/app/utils/emails/versand';
 import { zielFuerRolle } from '@/app/utils/roles';
 import { emailErlaubt, kategorieFuerTyp } from '@/app/utils/einstellungen/email';
 
@@ -19,7 +19,7 @@ export async function benachrichtigungMailen(empfaengerId: number | string | nul
     if (!empfaenger?.email || !emailErlaubt(empfaenger, kategorie)) return;
 
     const url = `${process.env.NEXT_PUBLIC_BASE_URL ?? 'https://app.advact.de'}${zielFuerRolle(empfaenger.rolle)}`;
-    await sendHtmlEmail(empfaenger.email, titel, templateBenachrichtigung(empfaenger.vorname ?? '', titel, text, url));
+    await emailMitVorlage(empfaenger.email, 'benachrichtigung', { vorname: empfaenger.vorname ?? '', titel, text, link: url });
   } catch (err) {
     // E-Mail ist ein Zusatz – Fehler dürfen die eigentliche Aktion nicht abbrechen
     console.error('Benachrichtigungs-E-Mail fehlgeschlagen:', err);

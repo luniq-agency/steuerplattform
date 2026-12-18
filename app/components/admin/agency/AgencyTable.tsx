@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation';
 import { UserAvatarOther } from '../../UserAvatar';
 import { user_status } from '@/app/constants/status';
 import Tag from '../../ui/Tag';
+import StatusTag from '../../status/StatusTag';
 
 interface Props {
   users: User[];
@@ -33,7 +34,7 @@ export default function AgencyTable({ users }: Props) {
     const ref = rowData.user_id ? 'active' : 'inactive'
     const tag = user_status.find((u) => u.value == ref)
     if (!tag) return;
-    return <Tag bgColor={tag.bg} color={tag.color} text={tag?.label} />
+    return <StatusTag bg={tag.bg} color={tag.color} label={tag?.label} />
   }
 
   const selectAgent = (rowData: AgencyStats) => {

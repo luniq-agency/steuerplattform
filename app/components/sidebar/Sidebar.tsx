@@ -9,7 +9,7 @@ import { Accordion, AccordionTab } from 'primereact/accordion';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Home from '@/app/page';
-import { BriefcaseBusiness, CalendarCheck, CalendarClock, ChartBar, Cog, Crown, File, Grid3X3, HomeIcon, List, ListCheck, LogOut, Network, Receipt, Repeat, SubscriptIcon, User as UserIcon, Users } from 'lucide-react';
+import { BanknoteArrowUp, BriefcaseBusiness, CalendarCheck, CalendarClock, ChartBar, Cog, Crown, File, Grid3X3, HomeIcon, List, ListCheck, LogOut, Network, Receipt, Repeat, SubscriptIcon, User as UserIcon, Users } from 'lucide-react';
 import Row from '../layout/Row';
 import ThemeToggle from '../theme/ThemeToggle';
 import SidebarLabel from './SidebarLabel';
@@ -62,7 +62,7 @@ export default function AdminSidebar() {
           <SidebarLabel label="Verwaltung" />
           <AdminSidebarButton icon={Users} label="Mandanten" target="/admin/mandanten" />
           <AdminSidebarButton icon={BriefcaseBusiness} label="Agenturen" target="/admin/agenturen" />
-          <AdminSidebarButton hidden={!admin} icon={File} label="Einnahmen" target="/admin/rechnungen" />
+          <AdminSidebarButton hidden={!admin} icon={BanknoteArrowUp} label="Einnahmen" target="/admin/rechnungen" />
           <AdminSidebarButton hidden={!admin} icon={Repeat} label="Abos" target="/admin/abonnements" />
           <DividerBlock hidden={!isDev} height={1} />
           <SidebarLabel hidden={!isDev}label="Steuerberater" />

@@ -1,10 +1,14 @@
 export const abo_status = [
   {
+    bg: 'var(--success-bg)',
+    color: 'var(--success-text)',
     label: 'Aktiv',
     level: 'success',
     value: 'aktiv',
   },
   {
+    bg: 'var(--error-bg)',
+    color: 'var(--error-text)',
     label: 'Beendet',
     level: 'error',
     value: 'beendet',

@@ -71,7 +71,7 @@ export default function Vorgänge() {
       </Row>
       <DividerBlock height={2} />
       <DataTable
-        emptyMessage="Du hast noch keine Tickets erstellt."
+        emptyMessage="Du hast noch keine Vorgänge erstellt."
         paginator
         onRowClick={(e) => selectTicket(e.data as Vorgang)}
         rows={10}

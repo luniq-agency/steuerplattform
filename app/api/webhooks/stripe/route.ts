@@ -1,12 +1,13 @@
 // Stripe-Webhook: Zahlungs- und Versandstatus der Einnahmen automatisch übernehmen.
 // In Stripe unter Entwickler → Webhooks diese Ereignisse für die URL /api/webhooks/stripe aktivieren:
 //   invoice.sent, invoice.paid, invoice.payment_succeeded, invoice.voided,
-//   invoice.marked_uncollectible, invoice.overdue, invoice.finalized, checkout.session.completed
+//   invoice.marked_uncollectible, invoice.overdue, invoice.finalized, invoice.payment_failed, checkout.session.completed
 import Stripe from 'stripe';
 import { headers } from 'next/headers';
 import { invoiceUpdate } from '@/app/actions/invoice';
 import { stripe } from '@/app/utils/stripe/helpers';
 import { rechnungAusStripe } from '@/app/utils/stripe/rechnungStatus';
+import { erinnerungSenden } from '@/app/utils/stripe/mahnwesen';
 import { rechnungAusStripeImportieren } from '@/app/utils/stripe/rechnungImport';
 
 
@@ -18,6 +19,7 @@ const RECHNUNGS_EREIGNISSE = new Set([
   'invoice.marked_uncollectible',
   'invoice.overdue',
   'invoice.finalized',
+  'invoice.payment_failed',
 ]);
 
 export async function POST(req: Request) {
@@ -39,8 +41,17 @@ export async function POST(req: Request) {
       const inv = event.data.object as Stripe.Invoice;
       const ergebnis = await rechnungAusStripe(inv, {
         gesendet: event.type === 'invoice.sent',
+        ueberfaellig: event.type === 'invoice.overdue',
+        zahlungFehlgeschlagen: event.type === 'invoice.payment_failed',
         zeitpunkt: event.created,
       });
+
+      // Mahnwesen: Stripe meldet „überfällig“ → Erinnerung an den Mandanten
+      // (nicht bei laufender Zahlung; höchstens alle 7 Tage, max. 3 – siehe mahnwesen.ts)
+      if (event.type === 'invoice.overdue') {
+        const mahnung = await erinnerungSenden(inv, 'Stripe invoice.overdue');
+        console.log(`Mahnung ${inv.id}: ${mahnung.ergebnis} (${mahnung.hinweis})`);
+      }
       console.log(`Stripe ${event.type} ${inv.id}: ${ergebnis}`);
 
       // In Stripe erstellt (Dashboard, Abo …) und in der App noch unbekannt → anlegen.

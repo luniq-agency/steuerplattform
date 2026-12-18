@@ -7,6 +7,7 @@ import DividerBlock from '@/app/components/DividerBlock';
 import SearchBox from '@/app/components/forms/SearchBox';
 import { SelectLabel, UserSelectLabel } from '@/app/components/inputs/Select';
 import Row from '@/app/components/layout/Row';
+import StatusTag from '@/app/components/status/StatusTag';
 import Tag from '@/app/components/ui/Tag';
 import { job_categories } from '@/app/constants/Constants';
 import { useAuth } from '@/app/context/AuthContext';
@@ -107,7 +108,7 @@ export default function Kunden() {
     const berufsstatus = (rowData: User) => {
         const status = job_categories.find((j) => j.value === rowData.berufsstatus);
         if (!status) return <span>–</span>;
-        return <Tag bgColor={status.bg || 'blue'} color={status.color || 'white'} text={status.label} />;
+        return <StatusTag bg={status.bg || 'blue'} color={status.color || 'white'} label={status.label} />;
     };
 
     return (

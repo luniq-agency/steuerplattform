@@ -4,6 +4,7 @@ import 'server-only';
 import type Stripe from 'stripe';
 import { supabaseAdmin } from '@/app/utils/supabase/admin';
 import { berlinTag, heuteBerlin } from '@/app/utils/formats';
+import { zahlungAusstehend } from '@/app/utils/stripe/mahnwesen';
 
 // Status-Werte wie in app/constants/status/invoices.ts
 const ENTWURF_ODER_OFFEN = ['draft', 'entwurf', 'open', 'offen'];
@@ -21,7 +22,7 @@ type Ergebnis = 'unbekannt' | 'unveraendert' | 'aktualisiert';
  */
 export async function rechnungAusStripe(
   inv: Stripe.Invoice,
-  ereignis?: { gesendet?: boolean; zeitpunkt?: number }
+  ereignis?: { gesendet?: boolean; ueberfaellig?: boolean; zahlungFehlgeschlagen?: boolean; zeitpunkt?: number }
 ): Promise<Ergebnis> {
   if (!inv.id) return 'unbekannt';
   const { data: lokal } = await supabaseAdmin
@@ -45,9 +46,13 @@ export async function rechnungAusStripe(
         update.sendedatum = new Date((ereignis.zeitpunkt ?? Date.now() / 1000) * 1000).toISOString();
       }
     }
-    // Überfällig: offen bei Stripe und Zahlungsziel (deutscher Kalendertag) vorbei
-    if (inv.status === 'open' && inv.due_date && (berlinTag(new Date(inv.due_date * 1000)) ?? '') < heuteBerlin()) {
-      update.status = 'overdue';
+    // „Ausstehend“ (Zahlung läuft oder vom Admin so gesetzt, z. B. Überweisung angekündigt)
+    // wird nie automatisch „Überfällig“ – nur wenn Stripe meldet, dass die Zahlung gescheitert ist.
+    const faellig = inv.status === 'open' && !!inv.due_date && (berlinTag(new Date(inv.due_date * 1000)) ?? '') < heuteBerlin();
+    if (alt === 'pending') {
+      if (ereignis?.zahlungFehlgeschlagen) update.status = faellig ? 'overdue' : 'open';
+    } else if (inv.status === 'open' && (faellig || ereignis?.ueberfaellig)) {
+      update.status = (await zahlungAusstehend(inv)) ? 'pending' : 'overdue';
     }
   }
 

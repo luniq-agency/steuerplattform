@@ -2,7 +2,7 @@
 
 import { createClient } from '@/app/utils/supabase/server';
 import { Agent, User } from '../types/Database';
-import { sendEmail } from './email';
+import { agenturEinladungSenden } from '@/app/actions/agenturEinladung';
 
 export async function agencyCreate(data: Partial<Agent>) {
   const supabase = await createClient();
@@ -13,16 +13,9 @@ export async function agencyCreate(data: Partial<Agent>) {
   const { data: created, error } = await supabase.from('user').insert(data).select().single();
   if (error) throw new Error(error.message);
 
-  //EMAIL
-  try {
-    await sendEmail('agentur-einladung', created.email, {
-      name: data.vorname,
-      url: `${process.env.NEXT_PUBLIC_BASE_URL}/konto-erstellen/${created.id}`,
-    });
-  } catch (err) {
-    console.error('Email Fehler:', err);
-    throw err;
-  }
+  //EMAIL (Vorlage „agentur_einladung“, Link inkl. Code wird serverseitig gebaut)
+  const einladung = await agenturEinladungSenden(Number(created.id));
+  if (einladung.error) throw new Error(einladung.error);
 
   return created;
 }

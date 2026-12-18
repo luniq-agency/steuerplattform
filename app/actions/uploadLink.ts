@@ -3,7 +3,7 @@
 import { cookies } from 'next/headers';
 import { createClient } from '@/app/utils/supabase/server';
 import { supabaseAdmin } from '@/app/utils/supabase/admin';
-import { sendHtmlEmail, templateUploadCode, templateUploadLink } from '@/app/utils/mail';
+import { emailMitVorlage } from '@/app/utils/emails/versand';
 import { benachrichtigungMailen } from '@/app/utils/benachrichtigungMail';
 import {
   CODE_GUELTIG_MIN,
@@ -105,20 +105,14 @@ export async function uploadLinkSenden(
 
   const url = `${process.env.NEXT_PUBLIC_BASE_URL}/hochladen/${token}`;
   try {
-    await sendHtmlEmail(
-      mandant.email,
-      vorgangTitel
-        ? `Bitte lade Unterlagen hoch: ${vorgangTitel}`
-        : 'Bitte lade deine Unterlagen hoch',
-      templateUploadLink(
-        mandant.vorname ?? '',
-        `${ich.vorname ?? ''} ${ich.nachname ?? ''}`.trim(),
-        url,
-        LINK_GUELTIG_TAGE,
-        vorgangTitel,
-        text
-      )
-    );
+    await emailMitVorlage(mandant.email, 'upload_link', {
+      vorname: mandant.vorname ?? '',
+      bearbeiter: `${ich.vorname ?? ''} ${ich.nachname ?? ''}`.trim(),
+      vorgang: vorgangTitel,
+      nachricht: text,
+      link: url,
+      tage: LINK_GUELTIG_TAGE,
+    });
   } catch (err) {
     console.error('Upload-Link-Mail fehlgeschlagen:', err);
     return { error: 'Die E-Mail konnte nicht gesendet werden.' };
@@ -221,11 +215,7 @@ export async function uploadCodeAnfordern(
   }
 
   try {
-    await sendHtmlEmail(
-      mandant.email.trim(),
-      `Dein Code: ${code}`,
-      templateUploadCode(code, CODE_GUELTIG_MIN)
-    );
+    await emailMitVorlage(mandant.email, 'upload_code', { code, minuten: CODE_GUELTIG_MIN });
   } catch (err) {
     console.error('Code-Mail fehlgeschlagen:', err);
     return { error: 'Der Code konnte nicht gesendet werden. Bitte versuche es erneut.' };

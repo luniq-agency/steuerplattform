@@ -1,6 +1,5 @@
 "use client"
 
-import { sendEmail } from '@/app/actions/email';
 import { userDelete, userUpdate } from '@/app/actions/users';
 import AgencyActions from '@/app/components/agency/AgencyActions';
 import Button from '@/app/components/buttons/Button';
@@ -20,6 +19,7 @@ import { OverlayPanel } from 'primereact/overlaypanel';
 import { TabPanel, TabView } from 'primereact/tabview';
 import { Toast } from 'primereact/toast';
 import { useEffect, useRef, useState } from 'react';
+import { agenturEinladungSenden } from '@/app/actions/agenturEinladung';
 
 interface Props {
     agency: User;
@@ -70,10 +70,8 @@ export default function Agentur({ agency, clients }: Props) {
         }
         setSending(true);
         try {
-            await sendEmail('agentur-einladung', agency.email, {
-                NAME: agency.vorname ?? '',
-                URL: `${agency.id}?code=${agency.einladung_token}`,
-            });
+            const res = await agenturEinladungSenden(Number(agency.id));
+            if (res.error) throw new Error(res.error);
             toast.current?.show({
                 severity: 'success',
                 summary: 'E-Mail gesendet',

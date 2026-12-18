@@ -9,8 +9,8 @@ import { Toast } from 'primereact/toast';
 import { useRef, useState } from 'react';
 import Button from '../../buttons/Button';
 import { Plus } from 'lucide-react';
-import { sendEmail } from '@/app/actions/email';
 import { randomBytes } from 'crypto';
+import { agenturEinladungSenden } from '@/app/actions/agenturEinladung';
 
 export default function AdminCreateAgency() {
   const toast = useRef<Toast | null>(null);
@@ -46,10 +46,8 @@ export default function AdminCreateAgency() {
         rolle: 'agency',
       };
       const created = await agentCreate(agencyPayload);
-      await sendEmail('agentur-einladung', created.email ?? agentEmail, {
-        NAME: agentVorname,
-        URL: `${created.id}?code=${token}`,
-      });
+      const einladung = await agenturEinladungSenden(Number(created.id));
+      if (einladung.error) throw new Error(einladung.error);
       setVisible(false);
       toast.current?.show({
         severity: 'success',
