@@ -2,7 +2,7 @@
 
 import Button from "../buttons/Button";
 import Column from "../layout/Column";
-import { login, resetPassword, signInWithGoogle } from "@/app/actions/auth";
+import { bestaetigungErneutSenden, login, resetPassword, signInWithGoogle, type LoginGrund } from "@/app/actions/auth";
 import styles from "./Auth.module.css";
 import TextInput from "../inputs/TextInput";
 import { useEffect, useState } from "react";
@@ -18,6 +18,17 @@ const fehlerText = (err: unknown) => {
         return 'Die App wurde aktualisiert. Bitte lade die Seite neu und versuche es noch einmal.';
     }
     return text || 'Die Anmeldung ist fehlgeschlagen. Bitte versuche es erneut.';
+};
+
+const aktionsLink: React.CSSProperties = {
+    background: 'none',
+    border: 'none',
+    color: 'var(--primary)',
+    cursor: 'pointer',
+    fontSize: 13,
+    fontWeight: 600,
+    padding: 0,
+    textDecoration: 'underline',
 };
 
 export default function SignInForm() {
@@ -46,6 +57,8 @@ export default function SignInForm() {
 
     // STATES
     const [error, setError] = useState('');
+    const [grund, setGrund] = useState<LoginGrund | null>(null);
+    const [info, setInfo] = useState('');
 
     // Fehler aus dem Google-Login (/auth/callback leitet mit ?fehler=… hierher zurück)
     useEffect(() => {
@@ -60,12 +73,16 @@ export default function SignInForm() {
     // ACTIONS
     const signIn = async (e: React.FormEvent) => {
         e.preventDefault();
+        setError('');
+        setGrund(null);
+        setInfo('');
         setSubmitting(true);
 
         try {
             const result = await login(email, password);
             if (result?.error) {
                 setError(result.error);
+                setGrund(result.grund ?? null);
                 setSubmitting(false);
                 return;
             }
@@ -115,9 +132,9 @@ export default function SignInForm() {
             <Button type="button" icon={Mail} label="Mit E-Mail anmelden" onClick={() => setMethod('email')} width="100%" />
             <Button type="button" image="/icons/google.svg" label="Mit Google anmelden" onClick={googleSignin} disabled={submitting} width="100%" />
             {method === 'email' && (<form className={styles.authForm} onSubmit={signIn}>
-                <TextInput label="E-Mail-Adresse" onChange={setEmail} value={email} />
+                <TextInput label="E-Mail-Adresse" onChange={(v) => { setEmail(v); if (grund === 'format' || grund === 'kein_konto') { setError(''); setGrund(null); } }} type="email" value={email} />
                 <Column alignItems="end" gap={4}>
-                    <TextInput label="Passwort" onChange={setPassword} type="password" value={password} />
+                    <TextInput label="Passwort" onChange={(v) => { setPassword(v); if (grund === 'passwort') { setError(''); setGrund(null); } }} type="password" value={password} />
                     <button
                         onClick={() => { setError(''); setResetInfo(''); setMethod('reset'); }}
                         style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontSize: 13, padding: 0 }}
@@ -139,7 +156,33 @@ export default function SignInForm() {
                     </button>
                 </form>
             )}
-            {error && <p className={styles.error}>{error}</p>}
+            {error && (
+                <div className={styles.error} role="alert">
+                    <p style={{ margin: 0 }}>{error}</p>
+                    {/* Passende nächste Schritte je nach Grund */}
+                    {method === 'email' && (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 8 }}>
+                            {(grund === 'passwort' || grund === 'nur_google') && (
+                                <button onClick={() => { setError(''); setGrund(null); setMethod('reset'); }} style={aktionsLink} type="button">Passwort zurücksetzen</button>
+                            )}
+                            {grund === 'nur_google' && (
+                                <button onClick={googleSignin} style={aktionsLink} type="button">Mit Google anmelden</button>
+                            )}
+                            {grund === 'kein_konto' && <a href="/registrieren" style={aktionsLink}>Jetzt registrieren</a>}
+                            {grund === 'nicht_bestaetigt' && (
+                                <button
+                                    onClick={async () => { const r = await bestaetigungErneutSenden(email); setInfo(r.hinweis); }}
+                                    style={aktionsLink}
+                                    type="button"
+                                >
+                                    Bestätigungs-E-Mail erneut senden
+                                </button>
+                            )}
+                        </div>
+                    )}
+                </div>
+            )}
+            {info && <p style={{ margin: 0 }}>{info}</p>}
             <span style={{ textAlign: 'center' }}>Du hast noch keinen Account? <a href="/registrieren"><strong>Jetzt registrieren</strong></a></span>
         </div>
 

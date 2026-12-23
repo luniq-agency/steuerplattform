@@ -23,18 +23,30 @@ export default function PasswordReset() {
   const [fehler, setFehler] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Code aus dem Link gegen eine Sitzung tauschen (PKCE), sonst vorhandene Sitzung prüfen
+  // Link aus der Mail einlösen. Zwei Formen:
+  //  - ?token_hash=…&type=recovery  (empfohlen: funktioniert auch, wenn die Mail auf einem anderen Gerät/Browser geöffnet wird)
+  //  - ?code=…                      (PKCE: nur im selben Browser, in dem „Passwort vergessen“ angefordert wurde)
+  // Ohne gültigen Link wird NICHT einfach eine bestehende Anmeldung genutzt – sonst könnte man hier
+  // das Passwort eines gerade angemeldeten Kontos ändern.
   useEffect(() => {
     const supabase = createClient();
     const pruefen = async () => {
-      const code = new URLSearchParams(window.location.search).get('code');
-      if (code) {
+      const p = new URLSearchParams(window.location.search);
+      const tokenHash = p.get('token_hash');
+      const code = p.get('code');
+      let ok = false;
+
+      if (tokenHash && (p.get('type') ?? 'recovery') === 'recovery') {
+        const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' });
+        if (error) console.error('Reset-Link ungültig:', error);
+        ok = !error;
+      } else if (code) {
         const { error } = await supabase.auth.exchangeCodeForSession(code);
-        if (error) console.error('Reset-Code ungültig:', error);
-        window.history.replaceState(null, '', window.location.pathname); // Code nicht in der Adresszeile lassen
+        if (error) console.error('Reset-Code ungültig (anderer Browser?):', error);
+        ok = !error;
       }
-      const { data } = await supabase.auth.getUser();
-      setStand(data.user ? 'bereit' : 'ungueltig');
+      window.history.replaceState(null, '', window.location.pathname); // Token nicht in der Adresszeile lassen
+      setStand(ok ? 'bereit' : 'ungueltig');
     };
     pruefen();
   }, []);
@@ -77,7 +89,10 @@ export default function PasswordReset() {
 
               {stand === 'ungueltig' && (
                 <Column alignItems="center" gap={12}>
-                  <p style={{ textAlign: 'center' }}>Der Link ist ungültig oder abgelaufen. Bitte fordere auf der Anmeldeseite einen neuen an.</p>
+                  <p style={{ textAlign: 'center' }}>
+                    Der Link ist ungültig, abgelaufen oder wurde schon benutzt. Bitte fordere auf der Anmeldeseite über
+                    „Passwort vergessen?“ einen neuen an und öffne ihn im selben Browser.
+                  </p>
                   <Link href="/" style={{ color: 'var(--primary)' }}>Zur Anmeldung</Link>
                 </Column>
               )}
